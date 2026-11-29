@@ -7,10 +7,10 @@ on:
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: true
+  cancel-in-progress: false 
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -31,13 +31,30 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Deploy dist/ to Raspberry Pi over SSH
-        uses: easingthemes/ssh-deploy@v6.0.3
+      - name: Hand dist/ to the deploy job
+        uses: actions/upload-artifact@v4
         with:
-          SSH_PRIVATE_KEY: ${{ secrets.PI_SSH_KEY }}
-          REMOTE_HOST: ${{ secrets.PI_HOST }}
-          REMOTE_USER: ${{ secrets.PI_USER }}
-          REMOTE_PORT: ${{ secrets.PI_PORT }}
-          SOURCE: "dist/"
-          TARGET: "/var/www/altenovo.com/"
-          ARGS: "-rltgoDzvO --delete"
+          name: site
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: [self-hosted, pi]
+    steps:
+      # clean stale hashed assets from older builds would be rsynced to the web root.
+      - name: Clean previous dist/
+        run: rm -rf dist
+
+      - name: Get dist/ from the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+
+      - name: Publish to web root
+        run: rsync -rlt --delete dist/ /var/www/altenovo.com/
+
+      - name: Smoke test
+        run: |
+          curl -fsS -o /dev/null -H 'Host: altenovo.com' http://127.0.0.1/
