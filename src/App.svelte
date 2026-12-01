@@ -15,6 +15,8 @@
 	const toggle = () => {
 		isOpen = !isOpen;
 	};
+
+	$: if (uiStyleActive) isOpen = false;
 </script>
 
 <svelte:head>
