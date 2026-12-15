@@ -1,4 +1,4 @@
-# Stage 1: build the Svelte site (same steps as your CI)
+# Stage 1: build the Svelte site 
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
