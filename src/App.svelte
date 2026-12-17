@@ -10,7 +10,7 @@
 	import { matrixActive } from "./stores/matrix";
 
 	let isOpen = false;
-	let uiStyleActive = false;
+	let uiStyleActive = true;
 
 	const toggle = () => {
 		isOpen = !isOpen;
