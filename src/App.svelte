@@ -62,7 +62,7 @@
 	<main class="main-content">
 		<!-- sidebar-->
 
-		<div class="view-switch">
+		<div class="view-switch view-switch-panel">
 			{#if uiStyleActive}
 				<nav class="gui-nav" aria-label="Sections">
 					<a href="#home" on:click={goToSection}>Home</a>
