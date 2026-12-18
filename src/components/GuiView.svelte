@@ -14,13 +14,6 @@
 	</CozyHero>
 
 	<div class="gui-page">
-		<nav class="gui-nav">
-			<a href="#home">Home</a>
-			<a href="#projects">Projects</a>
-			<a href="#services">Services</a>
-			<a href="#about">About</a>
-		</nav>
-
 		<main class="gui-content">
 			<section id="home">
 				<h2>Home</h2>

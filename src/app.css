@@ -194,35 +194,64 @@ body {
 
 	box-sizing: border-box;
 
-	padding: 7.5rem 3rem 4rem;
+	padding: 4rem 3rem 4rem;
 
 	background: linear-gradient(to bottom, rgba(17, 17, 17, 0), #111 140px);
 }
 
+/* section links: live in the fixed top bar, left of the CLI/UI toggle, same type as its labels */
 .gui-nav {
 	display: flex;
-	justify-content: center;
-	gap: 2rem;
+	align-items: center;
+	gap: 1.4rem;
 
-	padding-bottom: 3rem;
+	margin-right: 0.6rem;
+	padding-right: 1.2rem;
 
-	border-bottom: 1px solid #333;
-	margin-bottom: 3rem;
+	border-right: 1px solid #444;
 }
 
 .gui-nav a {
-	color: #888;
+	color: #a89984;
 	text-decoration: none;
 
-	font-size: 0.95rem;
-	letter-spacing: 0.03em;
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
+
+	/* stays readable over the bright parts of the 3D scene */
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
 
 	transition: color 0.2s ease;
 }
 
-.gui-nav a:hover {
+.gui-nav a:hover,
+.gui-nav a:focus-visible {
 	color: #8ec07c;
+}
+
+/* sections land below the fixed top bar */
+.gui-content section {
+	scroll-margin-top: 4rem;
+}
+
+@media (max-width: 700px) {
+	.gui-nav {
+		gap: 0.9rem;
+		margin-right: 0.3rem;
+		padding-right: 0.8rem;
+	}
+
+	.gui-nav a {
+		font-size: 0.68rem;
+	}
+}
+
+@media (max-width: 420px) {
+	.gui-nav a[href="#home"] {
+		display: none;
+	}
 }
 
 .gui-content {

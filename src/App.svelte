@@ -17,6 +17,20 @@
 	};
 
 	$: if (uiStyleActive) isOpen = false;
+
+	// always land on the hero (the game), not on a section from a #hash or a restored scroll position
+	if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+	if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+	window.scrollTo(0, 0);
+
+	// section links scroll smoothly without putting #section in the URL
+	function goToSection(event: MouseEvent) {
+		const id = (event.currentTarget as HTMLAnchorElement).hash.slice(1);
+		const target = document.getElementById(id);
+		if (!target) return;
+		event.preventDefault();
+		target.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
 </script>
 
 <svelte:head>
@@ -49,6 +63,14 @@
 		<!-- sidebar-->
 
 		<div class="view-switch">
+			{#if uiStyleActive}
+				<nav class="gui-nav" aria-label="Sections">
+					<a href="#home" on:click={goToSection}>Home</a>
+					<a href="#projects" on:click={goToSection}>Projects</a>
+					<a href="#services" on:click={goToSection}>Services</a>
+					<a href="#about" on:click={goToSection}>About</a>
+				</nav>
+			{/if}
 			<span class="view-switch-label" class:active={!uiStyleActive}
 				>CLI</span
 			>
