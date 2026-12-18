@@ -49,7 +49,9 @@
 		<!-- sidebar-->
 
 		<div class="view-switch">
-			<span class="view-switch-label" class:active={!uiStyleActive}>CLI</span>
+			<span class="view-switch-label" class:active={!uiStyleActive}
+				>CLI</span
+			>
 			<label class="switch">
 				<input
 					type="checkbox"
@@ -58,15 +60,20 @@
 				/>
 				<span class="slider round"></span>
 			</label>
-			<span class="view-switch-label" class:active={uiStyleActive}>UI</span>
+			<span class="view-switch-label" class:active={uiStyleActive}
+				>UI</span
+			>
 		</div>
 
 		{#if uiStyleActive}
 			<GuiView />
 		{:else}
-            <Navbar color="dark" dark class="terminal-navbar">
-                <NavbarToggler aria-label="Toggle navigation" onclick={toggle} />
-            </Navbar>
+			<Navbar color="dark" dark class="terminal-navbar">
+				<NavbarToggler
+					aria-label="Toggle navigation"
+					onclick={toggle}
+				/>
+			</Navbar>
 
 			<!-- terminal -->
 			<section class="terminal">
