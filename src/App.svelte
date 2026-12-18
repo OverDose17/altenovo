@@ -23,7 +23,7 @@
 	<title>ALTENOVO</title>
 </svelte:head>
 
-{#if $matrixActive}
+{#if $matrixActive && !uiStyleActive}
 	<MatrixRain />
 {/if}
 
