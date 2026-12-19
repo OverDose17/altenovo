@@ -3,22 +3,13 @@
 
 	import Ps1 from "./components/Ps1.svelte";
 	import History from "./components/History.svelte";
-	import altenovo from "./assets/altenovo.png";
-	import { Navbar, NavbarToggler } from "@sveltestrap/sveltestrap";
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
 	import BlogView from "./components/BlogView.svelte";
 	import { onMount } from "svelte";
 	import { matrixActive } from "./stores/matrix";
 
-	let isOpen = false;
 	let uiStyleActive = true;
-
-	const toggle = () => {
-		isOpen = !isOpen;
-	};
-
-	$: if (uiStyleActive) isOpen = false;
 
 	// always land on the hero (the game), not on a section from a #hash or a restored scroll position
 	// (a #section coming from another page, e.g. Projects clicked on /blog, is still honoured after mount)
@@ -52,27 +43,8 @@
 	<MatrixRain />
 {/if}
 
-<div class:sidebar-open={isOpen} class="app">
-	<!-- Navigation -->
-	<aside class="sidebar">
-		<div class="sidebar-header">
-			<a href="/">
-				<img src={altenovo} alt="ALTENOVO" class="sidebar-logo" />
-			</a>
-		</div>
-
-		<nav>
-			<a href="/">home</a>
-			<a href="/">projects</a>
-			<a href="/">services</a>
-			<a href="/">about</a>
-		</nav>
-	</aside>
-
-	<!-- Main -->
+<div class="app">
 	<main class="main-content">
-		<!-- sidebar-->
-
 		<div class="view-switch view-switch-panel">
 			{#if uiStyleActive}
 				<nav class="gui-nav" aria-label="Sections">
@@ -106,13 +78,6 @@
 				<GuiView />
 			{/if}
 		{:else}
-			<Navbar color="dark" dark class="terminal-navbar">
-				<NavbarToggler
-					aria-label="Toggle navigation"
-					onclick={toggle}
-				/>
-			</Navbar>
-
 			<!-- terminal -->
 			<section class="terminal">
 				<History />
