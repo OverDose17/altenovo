@@ -8,8 +8,8 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-        "verify": "npm run check && npm run build && docker build -t altenovo-test ."
-    },
+		"verify": "npm run check && npm run build && docker build -t altenovo-test ."
+	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tsconfig/svelte": "^5.0.8",
@@ -24,6 +24,7 @@
 	"dependencies": {
 		"@sveltestrap/sveltestrap": "^7.1.0",
 		"@tailwindcss/vite": "^4.3.3",
-		"tailwindcss": "^4.3.3"
+		"tailwindcss": "^4.3.3",
+		"three": "^0.170.0"
 	}
 }

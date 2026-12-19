@@ -17,7 +17,7 @@
 		</div>
 
 		{#each outputs as output}
-			<p class="whitespace-pre">
+			<p class="whitespace-pre overflow-x-auto">
 				{output}
 			</p>
 		{/each}

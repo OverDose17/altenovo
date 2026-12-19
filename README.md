@@ -28,14 +28,14 @@ Type into the page as you would a terminal. The input layer supports:
 
 ## Stack
 
-| Layer | Choice |
-|---|---|
-| Framework | Svelte 5 (runes-era, no SvelteKit — client-only, no SSR needed) |
-| Language | TypeScript, strict |
-| Build | Vite 8 |
-| Styling | Tailwind CSS v4 (via `@tailwindcss/vite`), Bootstrap 5 + sveltestrap for the navbar |
-| Font | Cascadia Code, self-hosted, chosen for box-drawing glyph coverage |
-| Analytics | Umami, self-hosted, gated behind `VITE_TRACKING_ENABLED` |
+| Layer     | Choice                                                                              |
+| --------- | ----------------------------------------------------------------------------------- |
+| Framework | Svelte 5 (runes-era, no SvelteKit — client-only, no SSR needed)                     |
+| Language  | TypeScript, strict                                                                  |
+| Build     | Vite 8                                                                              |
+| Styling   | Tailwind CSS v4 (via `@tailwindcss/vite`), Bootstrap 5 + sveltestrap for the navbar |
+| Font      | Cascadia Code, self-hosted, chosen for box-drawing glyph coverage                   |
+| Analytics | Umami, self-hosted, gated behind `VITE_TRACKING_ENABLED`                            |
 
 ## Architecture
 
@@ -70,6 +70,7 @@ I own the hardware, so there is no platform to push to. The pipeline
 jobs:
 
 **`build`** on GitHub's `ubuntu-latest`
+
 1. `npm ci`
 2. `npm run check` — `svelte-check` + `tsc`. This is the CI gate; a type error
    stops the deploy before the Pi is ever touched.
@@ -77,6 +78,7 @@ jobs:
 4. Upload `dist/` as a workflow artifact
 
 **`deploy`** on a self-hosted runner on the Pi (`[self-hosted, pi]`)
+
 1. Remove the previous `dist/` — stale hashed assets would otherwise be rsynced
    into the web root and accumulate
 2. Download the artifact from `build`

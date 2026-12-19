@@ -1,5 +1,8 @@
 @import "https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css";
 @import "tailwindcss";
+/* not Tailwind markup: the 3D scene engine and the archived standalone design previews */
+@source not "./lib/cozy/engine.js";
+@source not "../designs";
 
 @font-face {
 	font-family: "Cascadia Code";
@@ -28,137 +31,11 @@ body {
 	color: #fff;
 }
 
-.sidebar {
-	position: fixed;
-
-	top: 0;
-	left: 0;
-
-	width: 280px;
-	height: 100vh;
-
-	box-sizing: border-box;
-
-	padding: 2rem;
-
-	background: #181818;
-
-	transform: translateX(-100%);
-	transition: transform 0.3s ease;
-
-	z-index: 1000;
-}
-
-.sidebar-open .sidebar {
-	transform: translateX(0);
-}
-
-/* Logo */
-
-.sidebar-header {
-	width: 100%;
-
-	display: flex;
-	justify-content: center;
-	align-items: center;
-
-	padding-bottom: 2rem;
-	margin-bottom: 2rem;
-
-	border-bottom: 1px solid #333;
-}
-
-.sidebar-header a {
-	display: block;
-
-	max-width: 100%;
-}
-
-.sidebar-logo {
-	display: block;
-
-	width: 140px;
-	max-width: 100%;
-	height: auto;
-}
-
-.sidebar-nav {
-	display: flex;
-	flex-direction: column;
-
-	gap: 1rem;
-}
-
-.sidebar-nav a {
-	color: #888;
-
-	text-decoration: none;
-
-	font-size: 1rem;
-
-	transition: color 0.2s ease;
-}
-
-.sidebar-nav a:hover {
-	color: #fff;
-}
-
 .main-content {
 	width: 100%;
 	min-height: 100vh;
 
 	box-sizing: border-box;
-
-	transition: margin-left 0.3s ease;
-}
-
-.sidebar-open .main-content {
-	margin-left: 280px;
-}
-
-.terminal-navbar {
-	position: fixed;
-
-	top: 1rem;
-	left: 1rem;
-
-	background: transparent !important;
-
-	padding: 0;
-
-	z-index: 1100;
-}
-
-.terminal-navbar .container-fluid {
-	padding: 0;
-}
-
-.terminal-navbar .navbar-toggler {
-	padding: 0.4rem 0.5rem;
-
-	background: transparent;
-	border: 1px solid #333;
-	border-radius: 6px;
-
-	transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.terminal-navbar .navbar-toggler:hover {
-	background: rgba(142, 192, 124, 0.08);
-	border-color: #8ec07c;
-}
-
-.terminal-navbar .navbar-toggler:focus {
-	outline: 2px solid #8ec07c;
-	outline-offset: 2px;
-	box-shadow: none;
-}
-
-.terminal-navbar .navbar-toggler-icon {
-	width: 1.25em;
-	height: 1.25em;
-
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath stroke='%23ebdbb2' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2.5' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
 }
 
 .terminal {
@@ -178,66 +55,98 @@ body {
 
 	box-sizing: border-box;
 
-	padding: 5rem 3rem 4rem;
-
-	background: #111;
-
 	color: #eee;
 }
 
-.gui-hero {
-	text-align: center;
+/* the hero (src/lib/cozy/CozyHero.svelte) fills the first screen; the page
+   content scrolls up over its fixed 3D canvas, fading in from transparent */
+.gui-page {
+	position: relative;
+	z-index: 1;
 
-	padding: 3rem 1rem 2.5rem;
+	box-sizing: border-box;
+
+	padding: 4rem 3rem 4rem;
+
+	background: linear-gradient(to bottom, rgba(17, 17, 17, 0), #111 140px);
 }
 
-.gui-hero-logo {
-	width: 90px;
-	height: auto;
+/* the top bar is the same panel in both modes (matching the game HUD and spotlight card), so the
+   CLI/UI toggle keeps its exact spot when switching; UI mode only adds the section links on its left */
+.view-switch-panel {
+	padding: 7px 12px 7px 16px;
 
-	margin-bottom: 1rem;
+	background: rgba(15, 17, 18, 0.74);
+	border: 1px solid #3c3836;
+	border-radius: 10px;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+
+	-webkit-backdrop-filter: blur(4px);
+	backdrop-filter: blur(4px);
 }
 
-.gui-hero h1 {
-	margin: 0;
-
-	font-size: 2.5rem;
-	letter-spacing: 0.08em;
-
-	color: #ebdbb2;
-}
-
-.gui-hero-tagline {
-	margin: 0.75rem 0 0;
-
-	color: #999;
-	font-size: 1rem;
-}
-
+/* section links: live in the fixed top bar, left of the CLI/UI toggle, same type as its labels */
 .gui-nav {
 	display: flex;
-	justify-content: center;
-	gap: 2rem;
+	align-items: center;
+	gap: 1.4rem;
 
-	padding-bottom: 3rem;
+	margin-right: 0.6rem;
+	padding-right: 1.2rem;
 
-	border-bottom: 1px solid #333;
-	margin-bottom: 3rem;
+	border-right: 1px solid #444;
 }
 
 .gui-nav a {
-	color: #888;
+	color: #a89984;
 	text-decoration: none;
 
-	font-size: 0.95rem;
-	letter-spacing: 0.03em;
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
+
+	/* stays readable over the bright parts of the 3D scene */
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
 
 	transition: color 0.2s ease;
 }
 
-.gui-nav a:hover {
+.gui-nav a:hover,
+.gui-nav a:focus-visible {
 	color: #8ec07c;
+}
+
+.gui-nav a.active {
+	color: #fabd2f;
+}
+
+/* sections land below the fixed top bar */
+.gui-content section {
+	scroll-margin-top: 4rem;
+}
+
+@media (max-width: 700px) {
+	.gui-nav {
+		gap: 0.9rem;
+		margin-right: 0.3rem;
+		padding-right: 0.8rem;
+	}
+
+	.gui-nav a {
+		font-size: 0.68rem;
+	}
+}
+
+@media (max-width: 420px) {
+	.gui-nav a[href="/#home"] {
+		display: none;
+	}
+
+	.gui-nav {
+		gap: 0.7rem;
+		padding-right: 0.7rem;
+	}
 }
 
 .gui-content {
@@ -322,7 +231,9 @@ body {
 	background-color: #333;
 	border: 1px solid #555;
 
-	transition: background-color 0.25s ease, border-color 0.25s ease;
+	transition:
+		background-color 0.25s ease,
+		border-color 0.25s ease;
 }
 
 .slider::before {
@@ -361,4 +272,92 @@ body {
 
 .slider.round::before {
 	border-radius: 50%;
+}
+
+/* blog page (src/components/BlogView.svelte): no hero, so the page starts under the fixed top bar */
+.blog-page {
+	min-height: 100vh;
+	padding-top: 6rem;
+
+	background: #111;
+}
+
+.blog-header {
+	padding-bottom: 2rem;
+
+	border-bottom: 1px solid #222;
+}
+
+.blog-kicker {
+	margin-bottom: 0.4rem !important;
+
+	color: #8ec07c !important;
+	font-size: 0.8rem;
+	letter-spacing: 0.05em;
+}
+
+.blog-header h1 {
+	margin: 0 0 0.75rem;
+
+	color: #d79921;
+	font-size: 2.2rem;
+	font-weight: bold;
+}
+
+.blog-empty {
+	margin-top: 2.5rem !important;
+	padding: 1.25rem 1.5rem;
+
+	border: 1px dashed #3c3836;
+	border-radius: 10px;
+
+	color: #ebdbb2;
+	line-height: 1.8;
+}
+
+.blog-prompt {
+	color: #8ec07c;
+}
+
+.blog-dim {
+	color: #a89984;
+}
+
+.blog-list {
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.blog-item {
+	padding: 2rem 0;
+
+	border-bottom: 1px solid #222;
+}
+
+.blog-item time {
+	color: #a89984;
+	font-size: 0.8rem;
+}
+
+.blog-item h2 {
+	margin: 0.3rem 0 0.6rem;
+
+	color: #ebdbb2;
+	font-size: 1.3rem;
+}
+
+.blog-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+
+	margin: 0.75rem 0 0;
+	padding: 0;
+
+	list-style: none;
+
+	color: #8ec07c;
+	font-size: 0.8rem;
 }
