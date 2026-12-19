@@ -7,6 +7,8 @@
 	import { Navbar, NavbarToggler } from "@sveltestrap/sveltestrap";
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
+	import BlogView from "./components/BlogView.svelte";
+	import { onMount } from "svelte";
 	import { matrixActive } from "./stores/matrix";
 
 	let isOpen = false;
@@ -19,11 +21,20 @@
 	$: if (uiStyleActive) isOpen = false;
 
 	// always land on the hero (the game), not on a section from a #hash or a restored scroll position
+	// (a #section coming from another page, e.g. Projects clicked on /blog, is still honoured after mount)
+	const isBlog = location.pathname.replace(/\/+$/, "") === "/blog";
+	const initialSection = location.hash.slice(1);
 	if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 	if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 	window.scrollTo(0, 0);
 
-	// section links scroll smoothly without putting #section in the URL
+	onMount(() => {
+		if (!initialSection || isBlog || !document.referrer.startsWith(location.origin)) return;
+		document.getElementById(initialSection)?.scrollIntoView({ behavior: "instant", block: "start" });
+	});
+
+	// section links scroll smoothly without putting #section in the URL;
+	// on the blog page the sections don't exist, so the link falls through to /#section
 	function goToSection(event: MouseEvent) {
 		const id = (event.currentTarget as HTMLAnchorElement).hash.slice(1);
 		const target = document.getElementById(id);
@@ -65,10 +76,11 @@
 		<div class="view-switch view-switch-panel">
 			{#if uiStyleActive}
 				<nav class="gui-nav" aria-label="Sections">
-					<a href="#home" on:click={goToSection}>Home</a>
-					<a href="#projects" on:click={goToSection}>Projects</a>
-					<a href="#services" on:click={goToSection}>Services</a>
-					<a href="#about" on:click={goToSection}>About</a>
+					<a href="/#home" on:click={goToSection}>Home</a>
+					<a href="/#projects" on:click={goToSection}>Projects</a>
+					<a href="/#services" on:click={goToSection}>Services</a>
+					<a href="/#about" on:click={goToSection}>About</a>
+					<a href="/blog" class:active={isBlog} aria-current={isBlog ? "page" : undefined}>Blog</a>
 				</nav>
 			{/if}
 			<span class="view-switch-label" class:active={!uiStyleActive}
@@ -88,7 +100,11 @@
 		</div>
 
 		{#if uiStyleActive}
-			<GuiView />
+			{#if isBlog}
+				<BlogView />
+			{:else}
+				<GuiView />
+			{/if}
 		{:else}
 			<Navbar color="dark" dark class="terminal-navbar">
 				<NavbarToggler

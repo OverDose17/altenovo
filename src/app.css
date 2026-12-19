@@ -245,6 +245,10 @@ body {
 	color: #8ec07c;
 }
 
+.gui-nav a.active {
+	color: #fabd2f;
+}
+
 /* sections land below the fixed top bar */
 .gui-content section {
 	scroll-margin-top: 4rem;
@@ -263,8 +267,13 @@ body {
 }
 
 @media (max-width: 420px) {
-	.gui-nav a[href="#home"] {
+	.gui-nav a[href="/#home"] {
 		display: none;
+	}
+
+	.gui-nav {
+		gap: 0.7rem;
+		padding-right: 0.7rem;
 	}
 }
 
@@ -391,4 +400,92 @@ body {
 
 .slider.round::before {
 	border-radius: 50%;
+}
+
+/* blog page (src/components/BlogView.svelte): no hero, so the page starts under the fixed top bar */
+.blog-page {
+	min-height: 100vh;
+	padding-top: 6rem;
+
+	background: #111;
+}
+
+.blog-header {
+	padding-bottom: 2rem;
+
+	border-bottom: 1px solid #222;
+}
+
+.blog-kicker {
+	margin-bottom: 0.4rem !important;
+
+	color: #8ec07c !important;
+	font-size: 0.8rem;
+	letter-spacing: 0.05em;
+}
+
+.blog-header h1 {
+	margin: 0 0 0.75rem;
+
+	color: #d79921;
+	font-size: 2.2rem;
+	font-weight: bold;
+}
+
+.blog-empty {
+	margin-top: 2.5rem !important;
+	padding: 1.25rem 1.5rem;
+
+	border: 1px dashed #3c3836;
+	border-radius: 10px;
+
+	color: #ebdbb2;
+	line-height: 1.8;
+}
+
+.blog-prompt {
+	color: #8ec07c;
+}
+
+.blog-dim {
+	color: #a89984;
+}
+
+.blog-list {
+	margin: 0;
+	padding: 0;
+
+	list-style: none;
+}
+
+.blog-item {
+	padding: 2rem 0;
+
+	border-bottom: 1px solid #222;
+}
+
+.blog-item time {
+	color: #a89984;
+	font-size: 0.8rem;
+}
+
+.blog-item h2 {
+	margin: 0.3rem 0 0.6rem;
+
+	color: #ebdbb2;
+	font-size: 1.3rem;
+}
+
+.blog-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+
+	margin: 0.75rem 0 0;
+	padding: 0;
+
+	list-style: none;
+
+	color: #8ec07c;
+	font-size: 0.8rem;
 }
