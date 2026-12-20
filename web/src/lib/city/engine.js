@@ -476,6 +476,31 @@ export function createCityScene(czRoot) {
 		willow: std(0x55703a, { side: THREE.DoubleSide }),
 		pine: std(0x2f4a32),
 		green: std(0x4a6a34),
+		tileB: std(0x6f9ae0, { map: tileTex }),
+		tileR: std(0xd08a62, { map: tileTex }),
+		thatch: std(0x8a744a),
+		thatchD: std(0x5e4d30),
+		shingle: std(0x6e5a48),
+		ochre: std(0xc49a5c),
+		clay: std(0x9c7a58),
+		brick: std(0x8a4a38),
+		noren: std(0x2c4a6e, { emissive: 0x16304e, emissiveIntensity: 0.4 }),
+		namako: std(0xffffff, {
+			map: canvasTex(96, 96, (g) => {
+				g.fillStyle = "#2c3038";
+				g.fillRect(0, 0, 96, 96);
+				g.strokeStyle = "#cfcabd";
+				g.lineWidth = 5;
+				for (let i = -96; i <= 96; i += 32) {
+					g.beginPath();
+					g.moveTo(i, 0);
+					g.lineTo(i + 96, 96);
+					g.moveTo(i + 96, 0);
+					g.lineTo(i, 96);
+					g.stroke();
+				}
+			}),
+		}),
 		leafy: std(0x5f7a34),
 		crop: std(0x9a8a2e),
 		soil: std(0x2e2218),
@@ -522,6 +547,7 @@ export function createCityScene(czRoot) {
 		new THREE.Color(0xff4a30),
 	];
 
+	const HALF = Math.PI / 2;
 	// sway for bamboo, leaves and willow, driven by world position (geometry is baked in world space)
 	const windU = { value: 0 };
 	[M.bamboo, M.leaf, M.willow].forEach((m) => {
@@ -1376,6 +1402,26 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				g.fillRect(0, 0, 10, H);
 				g.fillRect(W - 10, 0, 10, H);
 				g.fillRect(150, 0, 14, H);
+			} else if (kind === 3) {
+				// paper screens and a wooden door
+				g.fillStyle = c(noren || "#3a2a20");
+				g.fillRect(0, 0, W, H);
+				for (const [x, w] of [
+					[14, 70],
+					[172, 70],
+				]) {
+					g.fillStyle = c("#d8c8a0", "#ffc680");
+					g.fillRect(x, 16, w, 56);
+					g.fillStyle = c("#2a1d15");
+					for (let q = x; q <= x + w; q += 17.5)
+						g.fillRect(q - 1, 16, 2.5, 56);
+					for (let q = 16; q <= 72; q += 14)
+						g.fillRect(x, q - 1, w, 2.5);
+				}
+				g.fillStyle = c("#6a4a30", "#5a2c0c");
+				g.fillRect(100, 12, 56, 76);
+				g.fillStyle = c("#2a1d15");
+				g.fillRect(127, 12, 3, 76);
 			} else {
 				g.fillStyle = c("#cdbb98");
 				g.fillRect(0, 0, W, H);
@@ -1399,9 +1445,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			roughness: 0.9,
 		});
 	}
-	const FAC1 = ["#2c4a5a", "#8a2a1c", "#3f5a3a"].map((n) => facadeTex(1, n)),
+	const FAC1 = ["#2c4a5a", "#8a2a1c", "#3f5a3a", "#5a3a6a", "#b07a2a"].map(
+			(n) => facadeTex(1, n),
+		),
 		FAC2 = [facadeTex(2), facadeTex(2)];
-	const facades = [...FAC1, ...FAC2];
+	const FAC3 = [facadeTex(3), facadeTex(3, "#6a3a2a")];
+	const facades = [...FAC1, ...FAC2, ...FAC3];
 	const kohaku = std(0xffffff, {
 		map: canvasTex(128, 32, (g) => {
 			for (let i = 0; i < 8; i++) {
@@ -1419,7 +1468,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// four-sided hipped roof with a flared eave
-	function hipRoof(g, w, d, h, y, over = 0.5, top = 0.28) {
+	function hipRoof(g, w, d, h, y, over = 0.5, top = 0.28, mat = M.tile) {
 		for (const [k, hh, yy] of [
 			[1, h * 0.34, y],
 			[0.74, h * 0.66, y + h * 0.34],
@@ -1434,7 +1483,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				);
 			geo.rotateY(Math.PI / 4);
 			geo.scale(w + over * 2, hh, d + over * 2);
-			add(g, geo, M.tile, 0, yy + hh / 2, 0);
+			add(g, geo, mat, 0, yy + hh / 2, 0);
 		}
 		add(
 			g,
@@ -1446,126 +1495,458 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		);
 	}
 
-	function house({ at: p, size: [w, d], face, storeys }, v, grand = false) {
+	// ---------- houses: ten styles that share walls, windows and roofs ----------
+	const smokes = []; // chimneys: [world position, strength]
+	function house(
+		{ at: p, size: [w, d], face, style = "machiya" },
+		v,
+		grand = false,
+	) {
 		const g = new THREE.Group();
 		g.position.copy(at(p));
 		if (face === "x") g.rotation.y = Math.PI / 2;
 		stat.add(g);
 		g.updateMatrixWorld(true);
 		const side = face === "x" ? -1 : 1, // the gable end the camera sees
-			H1 = storeys === 1 ? 1.35 : 1.5;
+			front = d / 2,
+			tile = [M.tile, M.tileB, M.tile, M.tileR][v % 4],
+			plaster = [M.plaster, M.ochre, M.plaster, M.white, M.clay][v % 5];
 		const win = (mat, ww, hh, x, y, z, ry = 0) => {
 			add(g, new THREE.PlaneGeometry(ww, hh), mat, x, y, z).rotation.y =
 				ry;
 		};
-		add(g, boxG(w + 0.3, 0.14, d + 0.5), M.stone, 0, 0.07, 0.1);
-		add(g, boxG(w, H1, d), M.woodD, 0, 0.14 + H1 / 2, 0);
-		win(FAC1[v % 3], w - 0.1, H1 - 0.08, 0, 0.14 + H1 / 2, d / 2 + 0.01);
-		win(
-			grand ? FAC1[(v + 1) % 3] : FAC2[v % 2],
-			d - 0.3,
-			H1 * (grand ? 0.94 : 0.62),
-			side * (w / 2 + 0.01),
-			0.2 + H1 / 2,
-			0,
-			(side * Math.PI) / 2,
-		);
-		if (storeys === 1) {
+		const sideWin = (mat, ww, hh, x, y, z = 0) =>
+			win(mat, ww, hh, side * x, y, z, (side * Math.PI) / 2);
+		const gableRoof = (ww, dd, h, y, mat = tile, z = 0, turned = false) => {
+			const len = turned ? dd : ww,
+				dep = turned ? ww : dd,
+				r = add(g, prismRoof(len, dep, h), mat, 0, y + h / 3, z),
+				top = add(
+					g,
+					boxG(len + 0.1, 0.11, 0.18),
+					M.roof,
+					0,
+					y + h + 0.02,
+					z,
+				);
+			if (turned) r.rotation.y = top.rotation.y = Math.PI / 2;
+		};
+		const eave = (y, out = 1.0, mat = tile) => {
 			add(
 				g,
-				prismRoof(w + 0.7, d + 0.9, 1.0),
-				M.tile,
+				boxG(w + 0.7, 0.08, out),
+				mat,
 				0,
-				H1 + 0.1 + 1 / 3,
-				0,
-			);
-			add(g, boxG(w + 0.8, 0.1, 0.16), M.roof, 0, H1 + 1.12, 0);
-		} else {
-			// lower eave on the front and the visible end, then the upper floor
-			add(
-				g,
-				boxG(w + 0.7, 0.08, 1.0),
-				M.tile,
-				0,
-				1.78,
-				d / 2 + 0.28,
+				y,
+				front + out * 0.28,
 			).rotation.x = 0.4;
 			add(
 				g,
 				boxG(0.8, 0.08, d + 0.5),
-				M.tile,
+				mat,
 				side * (w / 2 + 0.22),
-				1.78,
+				y,
 				0.05,
 			).rotation.z = -side * 0.4;
-			add(g, boxG(w - 0.2, 1.05, d - 0.4), M.plaster, 0, 2.24, -0.15);
-			for (const x of [-w / 2 + 0.14, 0, w / 2 - 0.14])
-				add(g, boxG(0.1, 1.05, 0.06), M.woodD, x, 2.24, d / 2 - 0.33);
-			win(FAC2[v % 2], w - 0.5, 0.86, 0, 2.24, d / 2 - 0.34);
-			win(
-				FAC2[(v + 1) % 2],
-				d - 0.9,
-				0.8,
-				side * (w / 2 - 0.09),
-				2.24,
-				-0.15,
-				(side * Math.PI) / 2,
+		};
+		const eaveLamps = (
+			n,
+			y = 1.32,
+			z = front + 0.5,
+			col = null,
+			size = 0.72,
+		) => {
+			for (let i = 0; i < n; i++)
+				addLamp(
+					g.localToWorld(V(-w / 2 + (w * (i + 0.5)) / n, y, z)),
+					col || LANTERN_COLS[i % 4 === 1 ? v % 3 : 1],
+					size,
+					0.15 + Math.random() * 0.5,
+					{ glow: 0.75 },
+				);
+		};
+		const barrel = (x, y, z, s = 1) => {
+			add(
+				g,
+				cylG(0.2 * s, 0.18 * s, 0.36 * s, 10),
+				M.straw,
+				x,
+				y + 0.18 * s,
+				z,
 			);
 			add(
 				g,
-				prismRoof(w + 0.8, d + 0.6, 1.15),
-				M.tile,
-				0,
-				2.76 + 1.15 / 3,
-				-0.15,
+				cylG(0.21 * s, 0.21 * s, 0.05 * s, 10),
+				M.woodD,
+				x,
+				y + 0.27 * s,
+				z,
 			);
-			add(g, boxG(w + 0.9, 0.11, 0.18), M.roof, 0, 3.94, -0.15);
+		};
+		const potted = () => {
+			add(
+				g,
+				cylG(0.15, 0.11, 0.24, 8),
+				M.stoneD,
+				-w / 2 + 0.2,
+				0.26,
+				front + 0.28,
+			);
+			add(
+				g,
+				new THREE.IcosahedronGeometry(0.22, 0),
+				M.green,
+				-w / 2 + 0.2,
+				0.54,
+				front + 0.28,
+			);
+		};
+		const seat = () => {
+			add(g, boxG(0.8, 0.05, 0.22), M.woodL, w * 0.22, 0.4, front + 0.3);
+			add(g, boxG(0.7, 0.24, 0.1), M.woodD, w * 0.22, 0.26, front + 0.3);
+		};
+		const spill = (r = 3, a = 0.9) => {
+			const q = g.localToWorld(V(0, 0, front + 0.7)),
+				e = g.localToWorld(V(side * (w / 2 + 0.5), 0, 0));
+			pool(q.x, q.z, r, a);
+			pool(e.x, e.z, 1.7, a * 0.5);
+		};
+		const groundFloor = (H1, f = FAC1[v % FAC1.length], wall = M.woodD) => {
+			add(g, boxG(w, H1, d), wall, 0, 0.14 + H1 / 2, 0);
+			win(f, w - 0.1, H1 - 0.08, 0, 0.14 + H1 / 2, front + 0.01);
+			sideWin(
+				grand ? FAC1[(v + 1) % FAC1.length] : FAC2[v % 2],
+				d - 0.3,
+				H1 * (grand ? 0.94 : 0.62),
+				w / 2 + 0.01,
+				0.2 + H1 / 2,
+			);
+		};
+		add(g, boxG(w + 0.3, 0.14, d + 0.5), M.stone, 0, 0.07, 0.1);
+
+		if (style === "kura") {
+			// fireproof storehouse: thick white walls, dark lattice base, small shuttered windows
+			const ww = w - 0.5,
+				dd = d - 0.2;
+			add(g, boxG(ww + 0.06, 0.95, dd + 0.06), M.namako, 0, 0.6, 0);
+			add(g, boxG(ww, 1.5, dd), M.white, 0, 1.8, 0);
+			add(g, boxG(ww + 0.16, 0.16, dd + 0.16), M.white, 0, 2.5, 0);
+			add(g, boxG(0.8, 1.15, 0.1), M.dark, 0, 0.7, dd / 2 + 0.06);
+			win(M_GLOW, 0.46, 0.9, 0, 0.66, dd / 2 + 0.12);
+			for (const x of [-ww * 0.28, ww * 0.28]) {
+				add(g, boxG(0.5, 0.46, 0.06), M.dark, x, 1.9, dd / 2 + 0.03);
+				win(FAC2[0], 0.34, 0.3, x, 1.9, dd / 2 + 0.07);
+			}
+			add(
+				g,
+				boxG(0.06, 0.46, 0.5),
+				M.dark,
+				side * (ww / 2 + 0.03),
+				1.9,
+				0,
+			);
+			sideWin(FAC2[1], 0.34, 0.3, ww / 2 + 0.07, 1.9);
+			gableRoof(ww + 0.5, dd + 0.6, 0.95, 2.62, M.tile);
+			barrel(ww / 2 - 0.25, 0.14, dd / 2 + 0.35);
+			eaveLamps(1, 1.55, dd / 2 + 0.36, LANTERN_COLS[1], 0.95);
+			spill(2, 0.55);
+		} else if (style === "thatch") {
+			// farmhouse: low walls under a steep thatched roof with crossed ridge logs
+			groundFloor(1.15, FAC3[v % 2], M.clay);
+			const h = 1.9;
+			const r = add(
+				g,
+				prismRoof(w + 0.6, d + 1.3, h),
+				M.thatch,
+				0,
+				1.2 + h / 3,
+				0,
+			);
+			r.scale.y = 1.02;
+			add(g, boxG(w + 0.75, 0.16, 0.3), M.thatchD, 0, 1.2 + h, 0);
+			for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 4)
+				for (const a of [-0.7, 0.7])
+					add(
+						g,
+						boxG(0.07, 0.62, 0.07),
+						M.woodD,
+						x,
+						1.3 + h,
+						0,
+					).rotation.x = a;
+			add(g, boxG(w - 0.2, 0.1, 0.5), M.woodL, 0, 0.3, front + 0.22);
+			for (let i = 0; i < 4; i++)
+				add(
+					g,
+					cylG(0.07, 0.07, 0.6, 6),
+					M.wood,
+					side * (w / 2 + 0.12),
+					0.22 + (i >> 1) * 0.14,
+					-0.3 + (i % 2) * 0.15,
+				).rotation.x = HALF;
+			eaveLamps(2, 1.12, front + 0.62, LANTERN_COLS[1], 0.7);
+			smokes.push([g.localToWorld(V(w * 0.2, 1.25 + h, 0)), 0.7]);
+			spill(2.3, 0.6);
+		} else if (style === "estate") {
+			// single-storey residence: wide veranda, paper screens, hipped roof
+			groundFloor(1.3, FAC3[v % 2], plaster);
+			add(g, boxG(w + 0.2, 0.1, 0.6), M.woodL, 0, 0.34, front + 0.3);
+			for (let i = 0; i <= 4; i++)
+				add(
+					g,
+					boxG(0.08, 1.25, 0.08),
+					M.woodD,
+					-w / 2 + (w * i) / 4,
+					0.78,
+					front + 0.52,
+				);
+			hipRoof(
+				g,
+				w,
+				d + 0.5,
+				1.15,
+				1.46,
+				0.5,
+				0.5,
+				v % 2 ? M.tileB : M.tile,
+			);
+			add(g, boxG(w * 0.62, 0.12, 0.2), M.roof, 0, 2.66, 0);
+			eaveLamps(2, 1.2, front + 0.7);
+			potted();
+			spill(2.6, 0.8);
+		} else if (style === "ryokan") {
+			// inn: three storeys, red balcony rails, a lantern on every floor
+			groundFloor(1.45);
+			eave(1.72);
+			let y = 1.75;
+			for (const [k, ww, dd] of [
+				[0, w - 0.2, d - 0.4],
+				[1, w - 0.6, d - 0.8],
+			]) {
+				add(g, boxG(ww, 1.05, dd), plaster, 0, y + 0.52, -0.1);
+				win(FAC2[k], ww - 0.3, 0.84, 0, y + 0.52, dd / 2 - 0.09);
+				sideWin(
+					FAC2[1 - k],
+					dd - 0.4,
+					0.8,
+					ww / 2 + 0.01,
+					y + 0.52,
+					-0.1,
+				);
+				add(
+					g,
+					boxG(ww + 0.3, 0.06, 0.34),
+					M.woodL,
+					0,
+					y + 0.06,
+					dd / 2 + 0.06,
+				);
+				add(
+					g,
+					boxG(ww + 0.3, 0.05, 0.05),
+					M.red,
+					0,
+					y + 0.38,
+					dd / 2 + 0.21,
+				);
+				for (let i = 0; i <= 6; i++)
+					add(
+						g,
+						boxG(0.04, 0.32, 0.04),
+						M.red,
+						-ww / 2 - 0.12 + ((ww + 0.24) * i) / 6,
+						y + 0.22,
+						dd / 2 + 0.21,
+					);
+				for (const x of [-ww * 0.3, ww * 0.3])
+					addLamp(
+						g.localToWorld(V(x, y + 0.82, dd / 2 + 0.28)),
+						LANTERN_COLS[k ? 2 : 0],
+						0.7,
+						0.2 + k * 0.1,
+						{ glow: 0.7 },
+					);
+				y += 1.05;
+				if (!k) {
+					hipRoof(g, ww, dd, 0.34, y, 0.42, 0.95, tile);
+					y += 0.24;
+				}
+			}
+			hipRoof(g, w - 0.6, d - 0.8, 1.0, y, 0.5, 0.45, tile);
+			eaveLamps(4);
+			seat();
+			spill();
+		} else if (style === "bathhouse") {
+			// sento: curved gable over the door, blue noren, tall brick chimney
+			groundFloor(1.5, FAC1[0], M.woodD);
+			add(g, boxG(w - 0.3, 0.7, d - 0.3), M.white, 0, 1.95, -0.1);
+			win(FAC2[0], w - 0.9, 0.46, 0, 2.0, d / 2 - 0.24);
+			eave(1.66, 0.9, M.tileB);
+			gableRoof(w + 0.7, d + 0.5, 1.25, 2.3, M.tileB, -0.1);
+			const arch = new THREE.TorusGeometry(0.62, 0.12, 6, 16, Math.PI);
+			arch.scale(1.25, 0.7, 2.4);
+			add(g, arch, M.tileB, 0, 1.62, front + 0.5);
+			add(g, boxG(1.3, 0.1, 0.5), M.woodL, 0, 1.6, front + 0.45);
+			for (const x of [-0.7, 0.7])
+				add(g, boxG(0.1, 1.5, 0.1), M.woodD, x, 0.8, front + 0.62);
+			add(g, cylG(0.17, 0.24, 3.4, 10), M.brick, -w * 0.3, 3.3, -d * 0.3);
+			add(g, cylG(0.22, 0.2, 0.14, 10), M.dark, -w * 0.3, 5.0, -d * 0.3);
+			smokes.push([g.localToWorld(V(-w * 0.3, 5.1, -d * 0.3)), 1.5]);
+			eaveLamps(2, 1.3, front + 0.78, LANTERN_COLS[1], 1);
+			spill();
+		} else if (style === "brewery") {
+			// sake brewery: board walls, stones holding a shingle roof, cedar ball and barrels
+			groundFloor(1.45, FAC1[2], M.wood);
+			for (let i = 0; i < 7; i++)
+				add(
+					g,
+					boxG(0.05, 1.4, 0.04),
+					M.woodD,
+					side * (w / 2 + 0.02),
+					0.85,
+					-d / 2 + (d * (i + 0.5)) / 7,
+				);
+			const h = 0.8;
+			gableRoof(w + 0.9, d + 1.0, h, 1.55, M.shingle);
+			for (let i = 0; i < 6; i++)
+				for (const k of [0.3, 0.7])
+					add(
+						g,
+						new THREE.IcosahedronGeometry(0.1, 0),
+						M.stoneL,
+						-w / 2 + (w * (i + 0.5)) / 6,
+						1.62 + h * k,
+						(d / 2 + 0.5) * (1 - k) + 0.04,
+					);
+			add(
+				g,
+				new THREE.IcosahedronGeometry(0.24, 1),
+				M.leafy,
+				0,
+				1.34,
+				front + 0.5,
+			);
+			for (const [x, y, z] of [
+				[w / 2 - 0.1, 0.14, 0.5],
+				[w / 2 - 0.55, 0.14, 0.5],
+				[w / 2 - 0.32, 0.5, 0.5],
+				[-w / 2 + 0.2, 0.14, 0.45],
+			])
+				barrel(x, y, front + z, 1);
+			eaveLamps(2, 1.3, front + 0.55, LANTERN_COLS[0], 0.95);
+			spill(2.6, 0.75);
+		} else if (style === "workshop") {
+			// open-front workshop: glowing forge inside, tools on the wall
+			add(g, boxG(w, 1.4, 0.12), M.woodD, 0, 0.84, -d / 2 + 0.06);
 			for (const s of [-1, 1])
 				add(
 					g,
-					boxG(0.1, 0.26, 0.26),
-					M.roofE,
-					s * (w / 2 + 0.42),
-					3.9,
-					-0.15,
+					boxG(0.12, 1.4, d),
+					M.woodD,
+					s * (w / 2 - 0.06),
+					0.84,
+					0,
 				);
-		}
-		// lanterns under the eave, a pot plant and a bench
-		const n = grand ? 6 : storeys === 1 ? 2 : 4;
-		for (let i = 0; i < n; i++)
-			addLamp(
-				g.localToWorld(
-					V(-w / 2 + (w * (i + 0.5)) / n, 1.32, d / 2 + 0.5),
-				),
-				LANTERN_COLS[i % 4 === 1 ? v % 3 : 1],
-				0.72,
-				0.15 + Math.random() * 0.5,
-				{ glow: 0.75 },
+			win(M_GLOW, w - 0.3, 1.2, 0, 0.8, -d / 2 + 0.14);
+			for (const x of [-w / 2 + 0.08, 0, w / 2 - 0.08])
+				add(g, boxG(0.12, 1.4, 0.12), M.wood, x, 0.84, front - 0.06);
+			add(g, boxG(0.9, 0.5, 0.5), M.brick, -w * 0.22, 0.4, -0.2);
+			add(g, boxG(0.6, 0.06, 0.3), M_GLOW, -w * 0.22, 0.67, -0.2);
+			add(g, boxG(1.0, 0.07, 0.44), M.woodL, w * 0.22, 0.6, front - 0.5);
+			add(g, boxG(w * 0.94, 0.34, 0.04), M.noren, 0, 1.36, front + 0.02);
+			gableRoof(w + 0.6, d + 0.8, 0.95, 1.55, M.tileR, 0, true);
+			add(g, boxG(0.34, 0.6, 0.34), M.brick, -w * 0.22, 2.35, -0.3);
+			smokes.push([g.localToWorld(V(-w * 0.22, 2.7, -0.3)), 1]);
+			eaveLamps(2, 1.2, front + 0.4, LANTERN_COLS[0], 0.8);
+			spill(2.6, 0.9);
+		} else {
+			// townhouses: the plain one, one with its gable to the street, and the red-lantern pub
+			const pub = style === "izakaya",
+				turned = style === "gable";
+			groundFloor(1.5, pub ? FAC1[1] : undefined);
+			eave(1.78, 1.0, pub ? M.tileR : tile);
+			add(
+				g,
+				boxG(w - 0.2, 1.05, d - 0.4),
+				pub ? M.woodD : plaster,
+				0,
+				2.24,
+				-0.15,
 			);
-		add(
-			g,
-			cylG(0.15, 0.11, 0.24, 8),
-			M.stoneD,
-			-w / 2 + 0.2,
-			0.26,
-			d / 2 + 0.28,
-		);
-		add(
-			g,
-			new THREE.IcosahedronGeometry(0.22, 0),
-			M.green,
-			-w / 2 + 0.2,
-			0.54,
-			d / 2 + 0.28,
-		);
-		if (storeys === 2) {
-			add(g, boxG(0.8, 0.05, 0.22), M.woodL, w * 0.22, 0.4, d / 2 + 0.3);
-			add(g, boxG(0.7, 0.24, 0.1), M.woodD, w * 0.22, 0.26, d / 2 + 0.3);
+			for (const x of [-w / 2 + 0.14, 0, w / 2 - 0.14])
+				add(g, boxG(0.1, 1.05, 0.06), M.woodD, x, 2.24, d / 2 - 0.33);
+			win(FAC2[v % 2], w - 0.5, 0.86, 0, 2.24, d / 2 - 0.34);
+			sideWin(FAC2[(v + 1) % 2], d - 0.9, 0.8, w / 2 - 0.09, 2.24, -0.15);
+			gableRoof(
+				w + (turned ? 0.6 : 0.8),
+				d + (turned ? 0.5 : 0.6),
+				turned ? 1.3 : 1.15,
+				2.76,
+				pub ? M.tileR : tile,
+				-0.15,
+				turned,
+			);
+			if (turned) {
+				// plaster triangle and beam in the street-side gable
+				const s = new THREE.Shape();
+				s.moveTo(-w / 2 + 0.15, 0);
+				s.lineTo(w / 2 - 0.15, 0);
+				s.lineTo(0, 0.95);
+				add(
+					g,
+					new THREE.ShapeGeometry(s),
+					plaster,
+					0,
+					2.82,
+					d / 2 + 0.12,
+				);
+				add(g, boxG(0.09, 0.9, 0.05), M.woodD, 0, 3.24, d / 2 + 0.15);
+				add(
+					g,
+					boxG(w * 0.6, 0.08, 0.05),
+					M.woodD,
+					0,
+					3.1,
+					d / 2 + 0.15,
+				);
+			} else
+				for (const s of [-1, 1])
+					add(
+						g,
+						boxG(0.1, 0.26, 0.26),
+						M.roofE,
+						s * (w / 2 + 0.42),
+						3.9,
+						-0.15,
+					);
+			if (pub) {
+				// a row of big red lanterns, a hanging sign and barrels outside
+				eaveLamps(5, 1.28, front + 0.52, LANTERN_COLS[2], 1.15);
+				add(
+					g,
+					boxG(0.08, 1.0, 0.42),
+					M.woodL,
+					side * (w / 2 + 0.36),
+					2.3,
+					front - 0.1,
+				);
+				add(
+					g,
+					boxG(0.1, 0.7, 0.26),
+					M.red,
+					side * (w / 2 + 0.36),
+					2.3,
+					front - 0.1,
+				);
+				barrel(w / 2 - 0.2, 0.14, front + 0.36);
+				barrel(w / 2 - 0.62, 0.14, front + 0.36);
+			} else {
+				eaveLamps(grand ? 6 : 4);
+				potted();
+				seat();
+			}
+			spill();
 		}
-		const q = g.localToWorld(V(0, 0, d / 2 + 0.7));
-		pool(q.x, q.z, storeys === 1 ? 2.2 : 3.0, storeys === 1 ? 0.55 : 0.9);
-		const e = g.localToWorld(V(side * (w / 2 + 0.5), 0, 0));
-		pool(e.x, e.z, 1.7, 0.45);
 	}
 	map.houses.forEach((h, i) => house(h, i));
 
@@ -5290,6 +5671,31 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.path = planPath(S.root.position, target, S.lat);
 		S.state = "walk";
 	}
+	// chimney smoke, bath steam: soft additive puffs
+	const SMOKE_PER = 7,
+		smokeG = glowPoints(smokes.length * SMOKE_PER, T_SOFT);
+	function updateSmoke() {
+		let n = 0;
+		for (const [p, on] of smokes) {
+			for (let i = 0; i < SMOKE_PER; i++) {
+				const k = (T * 0.14 + i / SMOKE_PER + p.x * 0.37) % 1,
+					f = on * Math.sin(k * Math.PI) * (1 - k * 0.5) * 0.075;
+				smokeG.pos.set(
+					[
+						p.x + Math.sin(T * 0.5 + i * 2) * 0.16 * k + k * 0.7,
+						p.y + k * 2.1,
+						p.z + k * 0.2,
+					],
+					n * 3,
+				);
+				smokeG.col.set([f, f * 0.95, f * 0.92], n * 3);
+				smokeG.size[n++] = 0.9 + k * 2.2;
+			}
+		}
+		smokeG.geo.setDrawRange(0, n);
+		smokeG.dirty();
+	}
+
 	function makeWants() {
 		const shops = [
 				...new Set(
@@ -6260,6 +6666,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		}
 		ffGeo.attributes.position.needsUpdate = true;
 		fireflies.material.opacity = 0.9 * NF;
+		updateSmoke();
 		waterNormal.offset.x += dt * 0.006;
 		waterNormal.offset.y += dt * 0.004;
 		flowTex.offset.x += dt * 0.07;

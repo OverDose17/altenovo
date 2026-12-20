@@ -40,6 +40,8 @@ for (const t of map.trees) {
 }
 for (const p of map.lampPosts) for (const b of boxes) need(Math.abs(p[0] - b.at[0]) > b.w / 2 || Math.abs(p[1] - b.at[1]) > b.d / 2, `lamp post at ${p} is inside ${b.id}`);
 for (const s of map.lanternSpots) need(!L.inWater(...s.stand) && L.inWater(...s.water), `lantern spot ${s.stand} is not at the water's edge`);
+const styles = new Set(["machiya", "gable", "izakaya", "ryokan", "kura", "thatch", "estate", "bathhouse", "brewery", "workshop"]);
+for (const h of map.houses) need(styles.has(h.style), `unknown house style ${h.style}`);
 for (const s of map.stalls) for (const d of map.districts) need(L.route(s.at, d.focus), `no walk from ${s.at} to ${d.id}`);
 
 // ---------- drawing ----------

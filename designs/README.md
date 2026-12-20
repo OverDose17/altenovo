@@ -44,7 +44,12 @@ The site now runs **Altenovo Festival City**, the next step after design 4. It l
 
 ## Changing the city
 
-Edit `map.json` (1 tile = 1 unit), then run this from the repository root:
+In `map.json` (1 tile = 1 unit):
+
+- `houses[].style`: `machiya`, `gable`, `izakaya`, `ryokan`, `kura`, `thatch`, `estate`,
+  `bathhouse`, `brewery` or `workshop`.
+
+After editing the map, run this from the repository root:
 
 ```bash
 node designs/festival-city/draw-map.mjs
