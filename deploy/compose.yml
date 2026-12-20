@@ -1,0 +1,17 @@
+# The stack that runs on the server. Start it with: docker compose up -d
+# Optional settings go in deploy/.env (see .env.example).
+name: altenovo
+
+services:
+  web:
+    image: ghcr.io/overdose17/altenovo:${WEB_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # api and db are added here once api/ has a Dockerfile

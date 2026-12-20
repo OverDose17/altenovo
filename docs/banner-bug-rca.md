@@ -21,9 +21,9 @@ into a file where they don't apply.
 
 **Symptom:** the banner command appeared to do nothing on load.
 
-**Root cause:** [`src/components/Input.svelte`](../src/components/Input.svelte)
+**Root cause:** [`web/src/components/Input.svelte`](../web/src/components/Input.svelte)
 correctly detects an empty `history` store on mount and pushes the banner's
-output into it. But [`src/App.svelte`](../src/App.svelte) only rendered
+output into it. But [`web/src/App.svelte`](../web/src/App.svelte) only rendered
 `<Ps1 />` and `<Input />` — it never imported or rendered
 `<History />`, the component that reads `$history` and displays past
 commands/output. The data was being written to the store (and persisted to
@@ -50,7 +50,7 @@ for the same reason.
 **Root cause:** [`package.json`](../package.json) declares Tailwind **v4**
 (`^4.3.3`), but:
 
-- [`src/app.css`](../src/app.css) used Tailwind **v3**'s directive syntax
+- [`web/src/app.css`](../web/src/app.css) used Tailwind **v3**'s directive syntax
   (`@tailwind base; @tailwind components; @tailwind utilities;`), which v4
   does not use.
 - [`vite.config.ts`](../vite.config.ts) had no Tailwind plugin wired in at
@@ -59,7 +59,7 @@ for the same reason.
 As a result, Tailwind was never actually processed, and every utility class
 in the app (`whitespace-pre`, `flex`, `flex-col`, `md:flex-row`, `px-2`,
 etc.) was inert. `whitespace-pre` on the banner's `<p>` in
-[`History.svelte`](../src/components/History.svelte) is what preserves the
+[`History.svelte`](../web/src/components/History.svelte) is what preserves the
 ASCII art's spacing; without it the browser collapsed the whitespace using
 normal HTML rules.
 
@@ -88,7 +88,7 @@ disconnected shapes instead of clean terminal-style lines.
 
 **Root cause:** `:global(...)` is a **Svelte-only** syntax, meaningful only
 inside a component's _scoped_ `<style>` block, where it tells the compiler
-"don't scope this selector." [`src/app.css`](../src/app.css) is a plain,
+"don't scope this selector." [`web/src/app.css`](../web/src/app.css) is a plain,
 standalone CSS file imported via `main.ts` — Svelte's compiler never touches
 it. `:global(html)` and `:global(body)` were therefore passed straight
 through as literal, invalid CSS. Per the CSS spec, an unrecognized
@@ -120,7 +120,7 @@ purpose, but which this project never copied over either).
     }
     ```
 2. Copy the bundled font from the reference repo into
-   `public/fonts/CascadiaCode.ttf` and declare it:
+   `web/public/fonts/CascadiaCode.ttf` and declare it:
     ```css
     @font-face {
     	font-family: "Cascadia Code";

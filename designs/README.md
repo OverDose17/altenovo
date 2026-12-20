@@ -28,7 +28,7 @@ above head height, and the near-light boost of point lights is capped.
 
 ## How the live design is wired in
 
-Design 4 lives in `src/lib/cozy/`:
+Design 4 lives in `web/src/lib/cozy/`:
 
 - `engine.js`: the scene. It is the preview's page script wrapped in
   `createCozyScene(root)`, with its DOM lookups scoped to the component and a `destroy()`
@@ -37,12 +37,12 @@ Design 4 lives in `src/lib/cozy/`:
   the engine lazily, so three.js arrives as a separate chunk after the page renders.
 - `cozy.css`: the hero styles, all prefixed `cz-`.
 
-`src/components/GuiView.svelte` renders `<CozyHero>` with the title and tagline inside it.
+`web/src/components/GuiView.svelte` renders `<CozyHero>` with the title and tagline inside it.
 
 ## Switching to another design
 
 - **Another archived design:** port its page script the same way into its own folder (for
-  example `src/lib/cozy5/`) and point `GuiView.svelte` at that component. The rest of the
+  example `web/src/lib/cozy5/`) and point `GuiView.svelte` at that component. The rest of the
   page stays as it is.
 - **No 3D background:** restore the previous `GuiView.svelte` and `.gui-view` styles from
   git history and remove the `three` dependency.
