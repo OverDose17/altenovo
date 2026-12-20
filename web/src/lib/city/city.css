@@ -1,4 +1,4 @@
-/* cozy_background(4): hero overlay for the live festival town (see CozyHero.svelte).
+/* Altenovo Festival City: hero overlay for the live 3D city (see CityHero.svelte).
    Everything is prefixed cz- so it can't clash with Bootstrap, Tailwind or the CLI view.
    Classes toggled by engine.js: .cz-lineup (root), .idle (spot card), .pop (coin),
    .down (cursor), .day/.dawn (phase), and the generated .cz-fly/.cz-ripple/.cz-lbl. */
@@ -53,11 +53,11 @@
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: linear-gradient(
-		100deg,
-		rgba(15, 17, 18, 0.86),
-		rgba(15, 17, 18, 0.5) 30%,
-		transparent 52%
+	background: radial-gradient(
+		ellipse 46% 62% at 8% 16%,
+		rgba(10, 12, 14, 0.9),
+		rgba(10, 12, 14, 0.62) 45%,
+		transparent
 	);
 	pointer-events: none;
 }
@@ -91,7 +91,10 @@
 .cz-line {
 	margin: 0;
 	font-size: 14px;
-	color: #7c6f64;
+	color: var(--cz-dim);
+	text-shadow:
+		0 0 6px #0a0c0e,
+		0 0 14px #0a0c0e;
 }
 
 .cz-line span {
@@ -111,6 +114,96 @@
 	50% {
 		opacity: 0;
 	}
+}
+
+/* links pinned to the districts of the city; engine.js moves them every frame */
+.cz-district {
+	position: absolute;
+	left: 0;
+	top: 0;
+	padding: 3px 11px 4px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-decoration: none;
+	white-space: nowrap;
+	color: var(--cz-ink);
+	background: rgba(15, 17, 18, 0.78);
+	border: 1px solid rgba(250, 189, 47, 0.45);
+	border-radius: 999px;
+	transition:
+		opacity 0.25s,
+		color 0.15s,
+		background-color 0.15s,
+		border-color 0.15s;
+	will-change: transform;
+}
+
+.cz-district::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 100%;
+	width: 1px;
+	height: 14px;
+	background: linear-gradient(rgba(250, 189, 47, 0.6), transparent);
+}
+
+/* a larger touch target than the pill itself */
+.cz-district::before {
+	content: "";
+	position: absolute;
+	inset: -10px -8px;
+}
+
+.cz-district:hover,
+.cz-district:focus-visible {
+	color: #1d2021;
+	background: var(--cz-yel);
+	border-color: var(--cz-yel);
+}
+
+.cz-district:focus-visible,
+.cz-zoom button:focus-visible {
+	outline: 2px solid var(--cz-aqua);
+	outline-offset: 2px;
+}
+
+.cz-district.off {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.cz-zoom {
+	position: absolute;
+	right: 1rem;
+	top: 72px;
+	display: flex;
+	overflow: hidden;
+	background: rgba(15, 17, 18, 0.74);
+	border: 1px solid #3c3836;
+	border-radius: 10px;
+}
+
+.cz-zoom button {
+	width: 34px;
+	height: 32px;
+	padding: 0;
+	font: inherit;
+	font-size: 16px;
+	line-height: 1;
+	color: var(--cz-dim);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.cz-zoom button + button {
+	border-left: 1px solid #3c3836;
+}
+
+.cz-zoom button:hover {
+	color: var(--cz-yel);
 }
 
 /* autoplay HUD */
@@ -185,6 +278,11 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
+}
+
+#cz-season {
+	font-style: normal;
+	color: var(--cz-yel);
 }
 
 .cz-coin {
@@ -498,6 +596,8 @@
 	display: block;
 }
 
+.cz-lineup .cz-districts,
+.cz-lineup .cz-zoom,
 .cz-lineup .cz-hud,
 .cz-lineup .cz-spot,
 .cz-lineup .cz-copy,
@@ -550,6 +650,12 @@
 }
 
 @media (max-width: 700px) {
+	.cz-zoom {
+		right: 12px;
+		top: auto;
+		bottom: 148px;
+	}
+
 	.cz-hero::before {
 		background: linear-gradient(
 			to bottom,
@@ -576,7 +682,11 @@
 	}
 
 	.cz-log {
-		height: 21px;
+		height: 28px;
+	}
+
+	.cz-log li:not(:last-child) {
+		display: none;
 	}
 }
 

@@ -1,9 +1,9 @@
 // @ts-nocheck
 /**
- * cozy_background(4): a live 3D festival town that plays itself behind the GUI hero.
- * Ported from the standalone preview (designs/cozy_background-4.html). Everything runs
- * inside createCozyScene(), scoped to the component root; destroy() stops the loop,
- * removes listeners and timers and releases the WebGL context.
+ * Altenovo Festival City: a live 3D town that plays itself behind the GUI hero.
+ * The layout comes from map.json (checked and drawn by designs/festival-city/draw-map.mjs).
+ * Everything runs inside createCityScene(), scoped to the component root; destroy() stops the
+ * loop, removes listeners and timers and releases the WebGL context.
  *
  * Debug/preview URL flags: ?lineup (character sheet), ?ff=SECONDS (fast-forward the sim).
  */
@@ -13,12 +13,14 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import map from "./map.json";
+import { createLayout } from "./layout.js";
 
 /**
- * @param {HTMLElement} czRoot element holding the #cz-* nodes rendered by CozyHero.svelte
+ * @param {HTMLElement} czRoot element holding the #cz-* nodes rendered by CityHero.svelte
  * @returns {{ destroy(): void }}
  */
-export function createCozyScene(czRoot) {
+export function createCityScene(czRoot) {
 	const czCleanup = [],
 		czTimers = new Set();
 	const czLater = (fn, ms) => {
@@ -78,12 +80,14 @@ export function createCozyScene(czRoot) {
 	renderer.toneMappingExposure = 1.1;
 	host.appendChild(renderer.domElement);
 
-	const BG_NIGHT = new THREE.Color(0x0f1112),
+	const BG_NIGHT = new THREE.Color(0x0a0c0f),
 		BG_DAY = new THREE.Color(0x1f2629);
+	const FOV = 20, // narrow lens: close to the flat isometric look of the design
+		GLOW_K = Math.tan((14 * Math.PI) / 180); // glow sizes were tuned for a 28 degree lens
 	const scene = new THREE.Scene();
 	scene.background = BG_NIGHT.clone();
 	scene.fog = new THREE.Fog(BG_NIGHT.clone(), 52, 115);
-	const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 300);
+	const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 400);
 
 	const composer = new EffectComposer(
 		renderer,
@@ -105,23 +109,27 @@ export function createCozyScene(czRoot) {
 
 	const hemi = new THREE.HemisphereLight(0x5f6b78, 0x1d2021, 0.75);
 	const moon = new THREE.DirectionalLight(0xbfc8d8, 0.9);
-	moon.position.set(-9, 16, -10);
+	moon.position.set(-7, 15, 12);
 	scene.add(hemi, moon);
-	const MOON_C = new THREE.Color(0xbfc8d8),
+	const MOON_C = new THREE.Color(0xb0bfdc),
 		SUN_C = new THREE.Color(0xffd8a8);
-	const HEMI_N = new THREE.Color(0x5f6b78),
+	const HEMI_N = new THREE.Color(0x707a90),
 		HEMI_D = new THREE.Color(0x9fb0b8);
-	// warm fill lights; the bridge one hangs well above head height, clear of spirits crossing the arch
+	// warm fill lights over the busiest spots: [map x, map y, height]
 	const warmLights = [
-		[-11, 2.2, -3.6],
-		[-4.4, 2.2, -3.6],
-		[2.2, 2.2, -3.6],
-		[8.8, 2.2, -3.6],
-		[3.2, 3, 9.4],
-		[-1, 3.1, 2.9],
-	].map(([x, y, z]) => {
-		const l = new THREE.PointLight(0xff9a40, 0, 9, 1.5);
-		l.position.set(x, y, z);
+		[25, 22.8, 3.4],
+		[36, 24.2, 3.2],
+		[14, 11, 2.6],
+		[28.5, 11, 2.6],
+		[33, 38.6, 2.8],
+		[12.6, 23.4, 2.6],
+	].map(([x, y, h]) => {
+		const l = new THREE.PointLight(0xff9a40, 0, 12, 1.4);
+		l.position.set(
+			x - map.dimensions.width / 2,
+			h,
+			y - map.dimensions.height / 2,
+		);
 		scene.add(l);
 		return l;
 	});
@@ -366,6 +374,25 @@ export function createCozyScene(czRoot) {
 		g.fillStyle = "#fbf1c7";
 		g.fillRect(40, 38, 16, 16);
 	});
+	icon("note", (g) => {
+		g.fillStyle = "#8ec07c";
+		g.strokeStyle = "#8ec07c";
+		g.lineWidth = 6;
+		for (const x of [34, 62]) {
+			g.beginPath();
+			g.ellipse(x - 6, 66, 9, 7, -0.4, 0, 7);
+			g.fill();
+			g.beginPath();
+			g.moveTo(x, 64);
+			g.lineTo(x, 28);
+			g.stroke();
+		}
+		g.lineWidth = 9;
+		g.beginPath();
+		g.moveTo(34, 30);
+		g.lineTo(62, 28);
+		g.stroke();
+	});
 	icon("coin", (g) => {
 		dot(g, "#fabd2f", 48, 48, 24);
 		dot(g, "#b57614", 48, 48, 15);
@@ -450,24 +477,66 @@ export function createCozyScene(czRoot) {
 		wood: std(0x5a4232),
 		woodD: std(0x3a2a20),
 		woodL: std(0x8a6a4a),
-		roof: std(0x2a2b2c),
+		roof: std(0x23262e),
 		roofE: std(0x45403b),
 		stone: std(0x6b625a),
 		stoneD: std(0x4a4440),
 		stoneL: std(0x8a8178),
-		red: std(0x9d2a1c),
+		red: std(0xc4301c, { emissive: 0x7a1408, emissiveIntensity: 0.35 }),
 		redW: std(0x6e2116),
 		dark: std(0x1d2021),
 		plaster: std(0xcdbb98),
 		gold: std(0xb8892e, { metalness: 0.4, roughness: 0.5 }),
 		straw: std(0xb89a6a),
 		hat: std(0xe0c890, { emissive: 0x6b5a3a, emissiveIntensity: 0.5 }),
-		tile: std(0xffffff, { map: tileTex }),
+		tile: std(0x9298a8, { map: tileTex }),
 		bamboo: std(0x5d6a2e),
 		leaf: std(0x3f5a2c, { side: THREE.DoubleSide }),
 		willow: std(0x55703a, { side: THREE.DoubleSide }),
 		pine: std(0x2f4a32),
 		green: std(0x4a6a34),
+		tileB: std(0x6f9ae0, { map: tileTex }),
+		tileR: std(0xd08a62, { map: tileTex }),
+		thatch: std(0x8a744a),
+		thatchD: std(0x5e4d30),
+		shingle: std(0x6e5a48),
+		ochre: std(0xc49a5c),
+		clay: std(0x9c7a58),
+		brick: std(0x8a4a38),
+		noren: std(0x2c4a6e, { emissive: 0x16304e, emissiveIntensity: 0.4 }),
+		namako: std(0xffffff, {
+			map: canvasTex(96, 96, (g) => {
+				g.fillStyle = "#2c3038";
+				g.fillRect(0, 0, 96, 96);
+				g.strokeStyle = "#cfcabd";
+				g.lineWidth = 5;
+				for (let i = -96; i <= 96; i += 32) {
+					g.beginPath();
+					g.moveTo(i, 0);
+					g.lineTo(i + 96, 96);
+					g.moveTo(i + 96, 0);
+					g.lineTo(i, 96);
+					g.stroke();
+				}
+			}),
+		}),
+		snow: std(0xe8eef8, {
+			flatShading: false,
+			emissive: 0x8090a8,
+			emissiveIntensity: 0.15,
+		}),
+		leafRed: std(0xb8481c),
+		leafGold: std(0xd09030),
+		rice: std(0xc9a23c),
+		leafy: std(0x5f7a34),
+		crop: std(0x9a8a2e),
+		soil: std(0x2e2218),
+		forest: std(0x15211a),
+		grass: std(0x3d4a2a),
+		rock: std(0x57544e),
+		lily: std(0x4f7a3a),
+		cherry: std(0xe58fb8, { emissive: 0xd0608f, emissiveIntensity: 0.3 }),
+		cherry2: std(0xf4b4d0, { emissive: 0xd87aa4, emissiveIntensity: 0.3 }),
 		maple: std(0xb2461a),
 		maple2: std(0xd0651e),
 		white: std(0xebe0c8),
@@ -481,11 +550,82 @@ export function createCozyScene(czRoot) {
 			roughness: 0.9,
 		}),
 	};
+	const M_GLOW = new THREE.MeshBasicMaterial({ color: 0x000000 }); // lit rooms seen through open walls
+	const M_FLAG = std(0xffffff, {
+		side: THREE.DoubleSide,
+		emissive: 0x8a1a10,
+		emissiveIntensity: 0.35,
+		map: canvasTex(48, 160, (g) => {
+			g.fillStyle = "#a8261c";
+			g.fillRect(0, 0, 48, 160);
+			g.fillStyle = "#f2dcc0";
+			for (let i = 0; i < 5; i++) {
+				g.beginPath();
+				const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+				g.arc(24 + Math.cos(a) * 8, 34 + Math.sin(a) * 8, 5.4, 0, 7);
+				g.fill();
+			}
+			for (const y of [70, 92, 114]) g.fillRect(17, y, 14, 12);
+		}),
+	});
 	const LANTERN_COLS = [
-		new THREE.Color(0xff7a1a),
-		new THREE.Color(0xffc43d),
+		new THREE.Color(0xff7018),
+		new THREE.Color(0xffa02e),
 		new THREE.Color(0xff4a30),
 	];
+
+	const HALF = Math.PI / 2;
+	// a small round flake with a soft edge: petals, leaves and snow
+	const T_FLAKE = radial([
+		[0, "rgba(255,255,255,1)"],
+		[0.5, "rgba(255,255,255,.95)"],
+		[0.8, "rgba(255,255,255,.25)"],
+		[1, "rgba(255,255,255,0)"],
+	]);
+	// snow settles on every upward-facing surface of the outdoor materials; one uniform drives them all
+	const SNOW = {
+		amount: { value: 0 },
+		tint: { value: new THREE.Color(1, 1, 1) },
+		mask: { value: null },
+	};
+	for (const m of [
+		M.tile,
+		M.tileB,
+		M.tileR,
+		M.roof,
+		M.roofE,
+		M.thatch,
+		M.thatchD,
+		M.shingle,
+		M.pine,
+		M.forest,
+		M.green,
+		M.leafy,
+		M.maple,
+		M.maple2,
+		M.cherry,
+		M.cherry2,
+		M.stone,
+		M.stoneD,
+		M.stoneL,
+		M.rock,
+		M.grass,
+		M.soil,
+		M.crop,
+		M.straw,
+		M.gold,
+	])
+		m.onBeforeCompile = (sh) => {
+			sh.uniforms.uSnow = SNOW.amount;
+			sh.fragmentShader =
+				"uniform float uSnow;\n" +
+				sh.fragmentShader.replace(
+					"#include <normal_fragment_maps>",
+					`#include <normal_fragment_maps>
+					float up = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+					diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .8, .9), uSnow * .9 * smoothstep(.35, .75, up));`,
+				);
+		};
 
 	// sway for bamboo, leaves and willow, driven by world position (geometry is baked in world space)
 	const windU = { value: 0 };
@@ -538,8 +678,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// every paper lantern in the world: one instanced mesh for bodies + one glow layer
-	const LAMP_MAX = 800,
-		lampGeo = new THREE.SphereGeometry(0.12, 10, 8);
+	const LAMP_MAX = 1500,
+		lampGeo = new THREE.SphereGeometry(0.105, 10, 8);
 	lampGeo.scale(1, 1.25, 1);
 	const lampMesh = new THREE.InstancedMesh(
 		lampGeo,
@@ -599,52 +739,82 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		LG.col[L.i * 3] = LG.col[L.i * 3 + 1] = LG.col[L.i * 3 + 2] = 0;
 	}
 
-	// ---------- terrain: two banks split by a curving river ----------
-	const zc = (x) => 2.6 + 0.9 * Math.sin(0.16 * x + 0.4),
-		HW = 1.7;
-	const nEdge = (x) => zc(x) - HW,
-		sEdge = (x) => zc(x) + HW;
-	const MX0 = -18.5,
-		MX1 = 18.5,
-		MZ0 = -12.8,
-		MZ1 = 14,
-		PX = 40,
+	// ---------- layout: map.json in tiles, the scene in the same units centred on the origin ----------
+	const layout = createLayout(map);
+	const CX = map.dimensions.width / 2,
+		CZ = map.dimensions.height / 2;
+	const X = (x) => x - CX,
+		Z = (y) => y - CZ;
+	const at = ([x, y], h = 0) => V(x - CX, h, y - CZ);
+	const inWater = (x, z) => layout.inWater(x + CX, z + CZ);
+	const inMap = (x, z) => layout.inMap(x + CX, z + CZ);
+	const MX0 = -CX,
+		MX1 = CX,
+		MZ0 = -CZ,
+		MZ1 = CZ,
+		PX = 36,
 		LX = MX1 - MX0,
 		LZ = MZ1 - MZ0;
-	const STREET_Z = -3.6,
-		PC = V(3.2, 0, 9.4),
-		PIER_X = 12.6,
-		STEPS_X = -12.4;
-	const promZ = (x) => sEdge(x) + 1.0;
-	const BX = -1,
-		BZ0 = 0.55,
-		BZ1 = 5.05,
-		BH = 1.0,
-		BW = 1.3;
-	const archY = (z) =>
-		z <= BZ0 || z >= BZ1
-			? 0
-			: BH * Math.sin((Math.PI * (z - BZ0)) / (BZ1 - BZ0));
+	const landmark = (id) => at(map.landmarks.find((l) => l.id === id).at);
+	const PC = landmark("dance_stage"),
+		PLAZA = landmark("festival_tower"),
+		POND = at(map.pond.center);
 
-	const plots = [];
-	[-10.6, -7.8, -5.0, -2.2, 0.6, 3.4, 6.2].forEach((x) =>
-		plots.push({ x, z: -6.2, face: 1, kind: "stall" }),
-	);
-	[-10.4, -7.2, -4.2, 2.8, 6.0].forEach((x) =>
-		plots.push({ x, z: -1.25, face: -1, kind: "cart" }),
-	);
-	[-9.6, -6.6, 10.4, 13.4].forEach((x) =>
-		plots.push({
-			x,
-			z: +(sEdge(x) + 2.7).toFixed(2),
-			face: -1,
-			kind: "booth",
-		}),
-	);
-	plots.forEach((p, i) => {
-		p.id = i;
+	// a smooth line through map points, sampled evenly: the river current and the ferry's course
+	function course(points) {
+		const c = new THREE.CatmullRomCurve3(
+				points.map((p) => at(p)),
+				false,
+				"catmullrom",
+				0.25,
+			),
+			len = c.getLength(),
+			N = 160,
+			ps = c.getSpacedPoints(N);
+		return {
+			len,
+			// position and unit direction s units downstream
+			at(s) {
+				const k = clamp((s / len) * N, 0, N - 0.001),
+					i = Math.floor(k),
+					a = ps[i],
+					b = ps[i + 1],
+					t = k - i,
+					l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+				return {
+					x: lerp(a.x, b.x, t),
+					z: lerp(a.z, b.z, t),
+					dx: (b.x - a.x) / l,
+					dz: (b.z - a.z) / l,
+				};
+			},
+			nearest(x, z) {
+				let best = 0,
+					bd = 1e9;
+				ps.forEach((p, i) => {
+					const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+					if (d < bd) {
+						bd = d;
+						best = i;
+					}
+				});
+				return (best / N) * len;
+			},
+		};
+	}
+	const flow = course(map.river.flow);
+
+	const plots = map.stalls.map((s, id) => {
+		const p = {
+			id,
+			x: X(s.at[0]),
+			z: Z(s.at[1]),
+			face: s.face,
+			kind: s.kind,
+		};
 		p.stall = null;
 		p.front = V(p.x, 0, p.z + p.face * (p.kind === "cart" ? 0.95 : 1.15));
+		return p;
 	});
 
 	const stat = new THREE.Group();
@@ -692,121 +862,268 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		return m;
 	}
 
-	const gx = (x) => (x - MX0) * PX,
-		gz = (z) => (z - MZ0) * PX;
-	const cob = (g, x, y, w, h) => {
-		const c = 92 + Math.random() * 34;
-		g.fillStyle = `rgb(${c + 10},${c + 2},${c - 8})`;
-		g.beginPath();
-		g.roundRect(x, y, w, h, 4);
-		g.fill();
+	// ---------- ground: one painted texture, plus a second one with the warm light pools ----------
+	const gx = (x) => x * PX,
+		gz = (y) => y * PX; // map tiles -> texture pixels
+	const pools = []; // [x, y, radius, strength] in map tiles, filled while the town is built
+	const pool = (x, z, r, a = 0.5) => pools.push([x + CX, z + CZ, r, a]);
+	const stonePattern = (g, base, spread, grout, size) => {
+		const c = document.createElement("canvas");
+		c.width = c.height = 256;
+		const q = c.getContext("2d");
+		q.fillStyle = grout;
+		q.fillRect(0, 0, 256, 256);
+		const rows = Math.round(256 / size),
+			rh = 256 / rows;
+		for (let r = 0; r < rows; r++) {
+			let x = -Math.random() * size;
+			const x0 = x;
+			while (x < 256 + x0 + size) {
+				const w = size * rand(0.8, 1.7),
+					k = rand(-spread, spread);
+				q.fillStyle = `rgb(${base.map((v) => Math.round(v + k)).join(",")})`;
+				for (const o of [0, -256]) {
+					q.beginPath();
+					q.roundRect(x + o + 1, r * rh + 1, w - 2, rh - 2, 3);
+					q.fill();
+				}
+				x += w;
+			}
+		}
+		return g.createPattern(c, "repeat");
 	};
 	const groundTex = canvasTex(LX * PX, LZ * PX, (g, w, h) => {
-		g.fillStyle = "#34302a";
+		const flag = stonePattern(g, [112, 101, 90], 13, "#38322d", 17),
+			plazaP = stonePattern(g, [124, 108, 92], 15, "#3c332c", 20),
+			kerb = stonePattern(g, [134, 126, 116], 10, "#4a443e", 12);
+		const trace = (pts) => {
+			g.beginPath();
+			pts.forEach(([x, y], i) =>
+				i ? g.lineTo(gx(x), gz(y)) : g.moveTo(gx(x), gz(y)),
+			);
+		};
+		const stroke = (pts, width, style) => {
+			trace(pts);
+			g.lineWidth = width * PX;
+			g.strokeStyle = style;
+			g.stroke();
+		};
+		const disc = ([x, y], r, style) => {
+			g.fillStyle = style;
+			g.beginPath();
+			g.arc(gx(x), gz(y), r * PX, 0, 7);
+			g.fill();
+		};
+		g.lineCap = "butt";
+		g.lineJoin = "round";
+		g.fillStyle = "#333a24";
 		g.fillRect(0, 0, w, h);
-		for (let i = 0; i < 170; i++) {
+		for (let i = 0; i < 420; i++) {
 			const x = Math.random() * w,
 				y = Math.random() * h,
-				r = 25 + Math.random() * 80,
+				r = 20 + Math.random() * 70,
 				gr = g.createRadialGradient(x, y, 0, x, y, r);
 			gr.addColorStop(
 				0,
-				Math.random() < 0.55
-					? "rgba(74,96,50,.5)"
-					: "rgba(60,52,44,.5)",
+				pick([
+					"rgba(80,98,48,.42)",
+					"rgba(58,50,38,.5)",
+					"rgba(34,44,26,.5)",
+				]),
 			);
 			gr.addColorStop(1, "rgba(0,0,0,0)");
 			g.fillStyle = gr;
 			g.fillRect(x - r, y - r, r * 2, r * 2);
 		}
-		for (let i = 0; i < 9000; i++) {
-			g.fillStyle = `rgba(${Math.random() < 0.5 ? "120,108,96" : "14,12,10"},${Math.random() * 0.3})`;
+		for (let i = 0; i < 16000; i++) {
+			g.fillStyle = `rgba(${pick(["126,140,84", "14,16,10", "92,80,60"])},${Math.random() * 0.35})`;
 			g.fillRect(
 				Math.random() * w,
 				Math.random() * h,
-				1 + Math.random() * 3,
+				1 + Math.random() * 2,
 				1 + Math.random() * 3,
 			);
 		}
-		g.fillStyle = "rgba(126,118,104,.3)";
-		g.fillRect(
-			gx(8.4),
-			gz(-11.2),
-			gx(13.6) - gx(8.4),
-			gz(-6.6) - gz(-11.2),
-		);
-		for (let i = 0; i < 900; i++) {
-			g.fillStyle = `rgba(190,180,160,${Math.random() * 0.35})`;
+		for (const [x0, y0, x1, y1] of map.gardens) {
+			g.fillStyle = "#3d2f20";
+			g.fillRect(gx(x0), gz(y0), (x1 - x0) * PX, (y1 - y0) * PX);
+		}
+		// paving: kerb first, flagstones on top
+		const ringPts = (r) =>
+			Array.from({ length: 73 }, (_, i) => [
+				r.center[0] + Math.cos((i * Math.PI) / 36) * r.radius,
+				r.center[1] + Math.sin((i * Math.PI) / 36) * r.radius,
+			]);
+		const pave = [
+			...map.roads.map((r) => [r.points, r.width + 1.5]),
+			...map.paths.map((r) => [r.points, r.width]),
+			...map.rings.map((r) => [ringPts(r), r.width]),
+		];
+		pave.forEach(([p, wd]) => stroke(p, wd + 0.22, kerb));
+		pave.forEach(([p, wd]) => stroke(p, wd, flag));
+		// stone yard in front of every house and stall
+		for (const b of map.houses) {
+			const [bw, bd] = b.face === "x" ? [...b.size].reverse() : b.size;
+			g.fillStyle = flag;
 			g.fillRect(
-				gx(8.4) + Math.random() * (gx(13.6) - gx(8.4)),
-				gz(-11.2) + Math.random() * (gz(-6.6) - gz(-11.2)),
-				2,
+				gx(b.at[0] - bw / 2 - 0.2),
+				gz(b.at[1] - bd / 2 - 0.2),
+				(bw + (b.face === "x" ? 1.1 : 0.4)) * PX,
+				(bd + (b.face === "x" ? 0.4 : 1.1)) * PX,
+			);
+		}
+		for (const s of map.stalls) {
+			g.fillStyle = flag;
+			g.fillRect(
+				gx(s.at[0] - 1.3),
+				gz(s.at[1] - 1.0),
+				2.6 * PX,
+				2.2 * PX,
+			);
+		}
+		// asphalt with a dashed centre line
+		for (const r of map.roads) stroke(r.points, r.width + 0.16, "#8b8378");
+		for (const r of map.roads) stroke(r.points, r.width, "#41434b");
+		g.setLineDash([0.55 * PX, 0.5 * PX]);
+		for (const r of map.roads)
+			stroke(r.points, 0.07, "rgba(206,196,170,.5)");
+		g.setLineDash([]);
+		// festival plaza: rings of paving around the tower
+		const [plaza, dance] = map.rings;
+		disc(plaza.center, plaza.radius + 0.95, kerb);
+		disc(plaza.center, plaza.radius + 0.8, plazaP);
+		for (const r of [4.0, 3.1, 2.3]) {
+			g.lineWidth = 5;
+			g.strokeStyle = "rgba(40,32,26,.75)";
+			g.beginPath();
+			g.arc(gx(plaza.center[0]), gz(plaza.center[1]), r * PX, 0, 7);
+			g.stroke();
+		}
+		disc(dance.center, dance.radius + 0.62, kerb);
+		disc(dance.center, dance.radius + 0.5, flag);
+		disc(dance.center, dance.radius - 0.45, "#5a4433");
+		for (let i = 0; i < 900; i++) {
+			const a = Math.random() * 7,
+				r = Math.sqrt(Math.random()) * 3.3;
+			g.fillStyle = `rgba(${pick(["150,118,88", "30,20,14"])},${Math.random() * 0.3})`;
+			g.fillRect(
+				gx(dance.center[0] + Math.cos(a) * r),
+				gz(dance.center[1] + Math.sin(a) * r),
+				3,
 				2,
 			);
 		}
-		const y0 = gz(STREET_Z - 1.05),
-			y1 = gz(STREET_Z + 1.05);
-		g.fillStyle = "#26221f";
-		g.fillRect(gx(-18.2), y0 - 3, gx(15.6) - gx(-18.2), y1 - y0 + 6);
-		for (let y = y0, r = 0; y < y1 - 4; y += 13, r++)
-			for (let x = gx(-18.2) + (r % 2) * -9; x < gx(15.6); x += 19)
-				cob(g, x + 1, y + 1, 17, 11);
-		plots.forEach((p) => {
-			const pw = (p.kind === "cart" ? 1.9 : 2.4) * PX,
-				pd = (p.kind === "cart" ? 1.5 : 1.8) * PX;
-			g.fillStyle = "rgba(72,62,52,.85)";
-			g.beginPath();
-			g.roundRect(gx(p.x) - pw / 2, gz(p.z) - pd / 2, pw, pd, 8);
-			g.fill();
-		});
-		for (let z = -4.7; z > -8.1; z -= 0.5) {
-			g.fillStyle = "#867c71";
-			g.beginPath();
-			g.roundRect(gx(10.35), gz(z) - 8, gx(11.65) - gx(10.35), 16, 3);
-			g.fill();
-		}
-		for (const x of [BX, PIER_X])
-			for (let z = STREET_Z + 1.2; z < nEdge(x) - 0.1; z += 0.48) {
-				g.fillStyle = "#7d736a";
-				g.beginPath();
-				g.ellipse(
-					gx(x + Math.sin(z * 2) * 0.08),
-					gz(z),
-					15,
-					9,
-					0,
-					0,
-					7,
-				);
-				g.fill();
-			}
-		g.fillStyle = "#4e4236";
+		// pond edge
+		g.lineWidth = 0.4 * PX;
+		g.strokeStyle = kerb;
 		g.beginPath();
-		g.arc(gx(PC.x), gz(PC.z), 4.6 * PX, 0, 7);
-		g.fill();
-		for (let a = 0; a < Math.PI * 2; a += 0.06)
-			cob(
-				g,
-				gx(PC.x + Math.cos(a) * 4.55) - 6,
-				gz(PC.z + Math.sin(a) * 4.55) - 5,
-				12,
-				10,
+		g.arc(
+			gx(map.pond.center[0]),
+			gz(map.pond.center[1]),
+			(map.pond.radius + 0.15) * PX,
+			0,
+			7,
+		);
+		g.stroke();
+		stroke(map.land.outline.slice(2, -2), 0.7, kerb);
+		// soft dark contact under buildings
+		g.save();
+		g.shadowColor = "rgba(0,0,0,.85)";
+		g.shadowBlur = 22;
+		g.fillStyle = "#15120f";
+		for (const b of [
+			...map.houses,
+			...map.landmarks.filter((l) => l.size),
+		]) {
+			const [bw, bd] = b.face === "x" ? [...b.size].reverse() : b.size;
+			g.fillRect(
+				gx(b.at[0] - bw / 2),
+				gz(b.at[1] - bd / 2),
+				bw * PX,
+				bd * PX,
 			);
-		for (let x = MX0; x < MX1; x += 0.42)
-			for (const o of [-0.38, 0, 0.38])
-				cob(g, gx(x) - 7, gz(promZ(x) + o) - 5, 15, 10);
-		g.fillStyle = "#6f665c";
-		g.fillRect(gx(STEPS_X - 1.3), gz(sEdge(STEPS_X)), 2.6 * PX, 0.9 * PX);
+		}
+		g.restore();
+		// fallen petals under the cherries
+		for (const t of map.trees)
+			if (t.kind === "cherry")
+				for (let i = 0; i < 160; i++) {
+					const a = Math.random() * 7,
+						r = Math.sqrt(Math.random()) * 1.9 * t.scale;
+					g.fillStyle = `rgba(240,170,205,${rand(0.25, 0.8)})`;
+					g.fillRect(
+						gx(t.at[0] + Math.cos(a) * r),
+						gz(t.at[1] + Math.sin(a) * r),
+						3,
+						3,
+					);
+				}
 	});
-	groundTex.repeat.set(1 / LX, 1 / LZ);
-	groundTex.offset.set(-MX0 / LX, MZ1 / LZ);
+	// where grass grows (white) and where it is paved (dark): drives the seasonal tint and the snow depth
+	const maskTex = canvasTex(
+		(LX * PX) / 4,
+		(LZ * PX) / 4,
+		(g, w, h) => {
+			const k = PX / 4,
+				line = (pts, wd, c) => {
+					g.beginPath();
+					pts.forEach(([x, y], i) =>
+						i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k),
+					);
+					g.lineWidth = wd * k;
+					g.strokeStyle = c;
+					g.stroke();
+				},
+				disc = ([x, y], r, c) => {
+					g.fillStyle = c;
+					g.beginPath();
+					g.arc(x * k, y * k, r * k, 0, 7);
+					g.fill();
+				};
+			g.fillStyle = "#fff";
+			g.fillRect(0, 0, w, h);
+			g.lineJoin = "round";
+			g.filter = "blur(1.5px)";
+			for (const r of map.roads) line(r.points, r.width + 1.5, "#5a5a5a");
+			for (const r of map.paths) line(r.points, r.width, "#4a4a4a");
+			const [plaza, dance, pondR] = map.rings;
+			g.lineWidth = pondR.width * k;
+			g.strokeStyle = "#4a4a4a";
+			g.beginPath();
+			g.arc(
+				pondR.center[0] * k,
+				pondR.center[1] * k,
+				pondR.radius * k,
+				0,
+				7,
+			);
+			g.stroke();
+			disc(plaza.center, plaza.radius + 0.9, "#3c3c3c");
+			disc(dance.center, dance.radius + 0.6, "#3c3c3c");
+			for (const r of map.roads)
+				line(r.points, r.width * 0.85, "#1c1c1c");
+			for (let i = 0; i < 900; i++) {
+				const v = Math.random() < 0.5 ? 255 : 120;
+				g.fillStyle = `rgba(${v},${v},${v},.12)`;
+				g.fillRect(Math.random() * w, Math.random() * h, 5, 4);
+			}
+		},
+		false,
+	);
+	const placeGround = (t) => {
+		t.repeat.set(1 / LX, 1 / LZ);
+		t.offset.set(-MX0 / LX, MZ1 / LZ);
+		return t;
+	};
+	placeGround(groundTex);
+	SNOW.mask.value = maskTex;
 	const sideTex = canvasTex(256, 64, (g, w) => {
 		g.fillStyle = "#1e1b19";
 		g.fillRect(0, 0, w, 64);
 		for (let r = 0; r < 2; r++)
 			for (let x = r ? -20 : 0; x < w; x += 40) {
-				const c = 60 + Math.random() * 24;
-				g.fillStyle = `rgb(${c},${c - 5},${c - 10})`;
+				const c = 70 + Math.random() * 26;
+				g.fillStyle = `rgb(${c},${c - 4},${c - 8})`;
 				g.beginPath();
 				g.roundRect(x + 2, r * 32 + 2, 36, 28, 5);
 				g.fill();
@@ -814,10 +1131,36 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	});
 	sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
 	sideTex.repeat.set(0.5, 1.1);
-	const landMats = [
-		new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }),
-		new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.9 }),
-	];
+	const groundMat = new THREE.MeshStandardMaterial({
+		map: groundTex,
+		roughness: 0.95,
+		emissive: 0xffffff,
+		emissiveIntensity: 0,
+	});
+	groundMat.onBeforeCompile = (sh) => {
+		sh.uniforms.uSnow = SNOW.amount;
+		sh.uniforms.uTint = SNOW.tint;
+		sh.uniforms.uMask = SNOW.mask;
+		sh.fragmentShader =
+			"uniform float uSnow; uniform vec3 uTint; uniform sampler2D uMask;\n" +
+			sh.fragmentShader
+				.replace(
+					"#include <map_fragment>",
+					`#include <map_fragment>
+					float mk = texture2D(uMask, vMapUv).r;
+					diffuseColor.rgb *= mix(vec3(1.), uTint, mk);
+					diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .67, .78), uSnow * clamp(mk * .95, 0., .92));`,
+				)
+				.replace(
+					"#include <emissivemap_fragment>",
+					`#include <emissivemap_fragment>
+					totalEmissiveRadiance *= 1. + uSnow * mk * 2.2;`,
+				);
+	};
+	const sideMat = new THREE.MeshStandardMaterial({
+		map: sideTex,
+		roughness: 0.9,
+	});
 	// earcut can leave zero-area slivers in extruded caps; their normals come out (0,0,0) and normalize() of
 	// that is NaN in the shader, which bloom smears into a square blob if rounding lets a sliver cover a pixel
 	function fixZeroNormals(geo) {
@@ -827,28 +1170,47 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				n.setXYZ(i, 0, 1, 0);
 		return geo;
 	}
-	function landPiece(pts) {
-		const geo = new THREE.ExtrudeGeometry(
-			new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))),
-			{ depth: 0.9, bevelEnabled: false },
+	{
+		const shape = new THREE.Shape(
+			map.land.outline.map(([x, y]) => new THREE.Vector2(X(x), -Z(y))),
 		);
+		const hole = new THREE.Path();
+		hole.absarc(POND.x, -POND.z, map.pond.radius, 0, Math.PI * 2, true);
+		shape.holes.push(hole);
+		const geo = new THREE.ExtrudeGeometry(shape, {
+			depth: 0.9,
+			bevelEnabled: false,
+			curveSegments: 40,
+		});
 		geo.rotateX(-Math.PI / 2);
 		geo.translate(0, -0.9, 0);
-		scene.add(new THREE.Mesh(fixZeroNormals(geo), landMats));
-	}
-	{
-		const n = [
-				[MX0, MZ0],
-				[MX1, MZ0],
-			],
-			s = [
-				[MX0, MZ1],
-				[MX1, MZ1],
-			];
-		for (let x = MX1; x >= MX0 - 1e-6; x -= 0.5) n.push([x, nEdge(x)]);
-		for (let x = MX1; x >= MX0 - 1e-6; x -= 0.5) s.push([x, sEdge(x)]);
-		landPiece(n);
-		landPiece(s);
+		scene.add(new THREE.Mesh(fixZeroNormals(geo), [groundMat, sideMat]));
+		// the block the city stands on: closes the open water at the edge of the map
+		add(
+			scene,
+			new THREE.BoxGeometry(LX - 0.04, 0.9, LZ - 0.04),
+			std(0x10191d),
+			0,
+			-0.98,
+			0,
+		);
+		add(
+			scene,
+			new THREE.BoxGeometry(LX + 0.5, 0.5, LZ + 0.5),
+			M.stoneD,
+			0,
+			-1.6,
+			0,
+		);
+		add(
+			stat,
+			boxG(0.3, 0.5, 45 - 16.2),
+			M.stoneD,
+			MX1 + 0.05,
+			-0.62,
+			Z((45 + 16.2) / 2),
+		);
+		add(stat, boxG(5, 0.5, 0.3), M.stoneD, X(46.5), -0.62, MZ1 + 0.05);
 	}
 
 	const waterNormal = (() => {
@@ -879,17 +1241,19 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		g.putImageData(img, 0, 0);
 		const t = new THREE.CanvasTexture(c);
 		t.wrapS = t.wrapT = THREE.RepeatWrapping;
-		t.repeat.set(26, 26);
+		t.repeat.set(9, 8);
 		return t;
 	})();
 	const water = new THREE.Mesh(
-		new THREE.PlaneGeometry(260, 260),
+		new THREE.PlaneGeometry(LX - 0.05, LZ - 0.05),
 		new THREE.MeshStandardMaterial({
-			color: 0x0c1416,
-			roughness: 0.62,
+			color: 0x24575a,
+			roughness: 0.8,
 			metalness: 0,
 			normalMap: waterNormal,
-			normalScale: new THREE.Vector2(0.09, 0.09),
+			normalScale: new THREE.Vector2(0.07, 0.07),
+			emissive: 0x0a2430,
+			emissiveIntensity: 0.55,
 		}),
 	);
 	water.rotation.x = -Math.PI / 2;
@@ -919,15 +1283,24 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		blending: THREE.AdditiveBlending,
 	});
 	{
-		const N = 100,
+		// streaks that drift along the current
+		const N = 90,
 			pos = [],
 			uv = [],
 			idx = [];
 		for (let i = 0; i <= N; i++) {
-			const x = MX0 - 3 + ((LX + 6) * i) / N,
-				z = zc(x);
-			pos.push(x, -0.46, z - HW - 0.2, x, -0.46, z + HW + 0.2);
-			uv.push(x / 6, 0, x / 6, 1);
+			const s = (flow.len * i) / N,
+				p = flow.at(s),
+				hw = 1.5 + 0.7 * smooth(14, 22, s);
+			pos.push(
+				p.x + p.dz * hw,
+				-0.46,
+				p.z - p.dx * hw,
+				p.x - p.dz * hw,
+				-0.46,
+				p.z + p.dx * hw,
+			);
+			uv.push(-s / 6, 0, -s / 6, 1);
 			if (i < N) {
 				const a = i * 2;
 				idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -937,8 +1310,33 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
 		g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
 		g.setIndex(idx);
+		flowMat.side = THREE.DoubleSide;
 		scene.add(new THREE.Mesh(g, flowMat));
 	}
+	// lily pads
+	for (const [x, y, n] of [
+		[9, 25.6, 9],
+		[12.4, 26.3, 6],
+		[13.6, 20.6, 5],
+		[46.4, 21, 8],
+		[45.2, 29.4, 7],
+		[46.2, 41.6, 9],
+		[34.6, 18.5, 5],
+	])
+		for (let i = 0; i < n; i++) {
+			const r = rand(0.12, 0.24),
+				lx = x + rand(-0.9, 0.9),
+				ly = y + rand(-0.6, 0.6);
+			if (layout.inWater(lx, ly))
+				add(
+					stat,
+					cylG(1, 1, 0.02, 10),
+					M.lily,
+					X(lx),
+					-0.46,
+					Z(ly),
+				).scale.set(r, 1, r);
+		}
 
 	// street poles with zig-zag lantern strings
 	const strLines = [];
@@ -971,142 +1369,160 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		add(stat, boxG(0.16, 0.06, 0.16), M.dark, x, h + 0.02, z);
 		return V(x, h - 0.05, z);
 	};
+	// lamp post with two hanging lanterns, as on the roads
+	function lampPost(x, z) {
+		add(stat, cylG(0.04, 0.06, 2.1, 6), M.dark, x, 1.05, z);
+		add(stat, boxG(0.16, 0.12, 0.16), M.dark, x, 0.06, z);
+		add(stat, boxG(0.62, 0.04, 0.04), M.dark, x, 2.02, z);
+		for (const s of [-0.26, 0.26])
+			addLamp(V(x + s, 1.84, z), LANTERN_COLS[1], 0.95, rand(0.1, 0.5), {
+				glow: 0.8,
+			});
+		pool(x, z, 2.1, 0.55);
+	}
+	map.lampPosts.forEach(([x, y]) => lampPost(X(x), Z(y)));
+
+	// lantern strings over Market Street and the south walk
 	{
-		const ps = [
-			[-14.8, 1],
-			[-12.0, -1],
-			[-9.2, 1],
-			[-6.4, -1],
-			[-3.6, 1],
-			[-0.8, -1],
-			[2.0, 1],
-			[4.8, -1],
-			[7.6, 1],
-		].map(([x, s]) =>
-			poleTop(x, s > 0 ? STREET_Z + 1.35 : STREET_Z - 1.35),
-		);
-		for (let i = 0; i < ps.length - 1; i++)
-			lanternString(ps[i], ps[i + 1], 8, 0.5);
+		const zig = (xs, y, w, h) => {
+			const ps = xs.map((x, i) =>
+				poleTop(X(x), Z(y + (i % 2 ? w : -w)), h),
+			);
+			for (let i = 0; i < ps.length - 1; i++)
+				lanternString(ps[i], ps[i + 1], 7, 0.45);
+		};
+		zig([9.6, 12.9, 16.2, 19.5], 11, 1.25, 2.5);
+		zig([24.2, 27.4, 30.9, 34.2, 37.6], 11, 1.25, 2.5);
+		zig([27.8, 31.2, 34.4, 38.6], 42.8, 0.95, 2.3);
+		for (let x = 9; x < 39; x += 2.6) pool(X(x), Z(11), 2.4, 0.32);
 	}
 
-	// red arched bridge over the river
-	{
-		const sh = new THREE.Shape(),
+	// ---------- bridges ----------
+	function bridge(b) {
+		const L = b.to - b.from,
+			w = b.width,
+			g = new THREE.Group(),
+			deckG = new THREE.Group();
+		// built along local z from 0 to L, then turned onto the map axis
+		if (b.axis === "y") g.position.set(X(b.at), 0, Z(b.from));
+		else {
+			g.position.set(X(b.from), 0, Z(b.at));
+			g.rotation.y = Math.PI / 2;
+		}
+		deckG.position.copy(g.position);
+		deckG.rotation.copy(g.rotation);
+		stat.add(g);
+		scene.add(deckG);
+		g.updateMatrixWorld(true);
+		const y = (z) => layout.deck(b, b.from + z),
 			top = [],
-			bot = [];
-		for (let z = BZ0 - 0.5; z <= BZ1 + 0.5 + 1e-6; z += 0.15) {
-			top.push([-z, archY(z) + 0.08]);
-			bot.push([-z, archY(z) - 0.16]);
+			bot = [],
+			sh = new THREE.Shape();
+		for (let z = -0.3; z <= L + 0.3 + 1e-6; z += 0.15) {
+			top.push([-z, y(z) + 0.08]);
+			bot.push([-z, y(z) - 0.16]);
 		}
 		sh.moveTo(...top[0]);
 		top.slice(1).forEach((p) => sh.lineTo(...p));
 		bot.reverse().forEach((p) => sh.lineTo(...p));
 		sh.closePath();
 		const geo = new THREE.ExtrudeGeometry(sh, {
-			depth: BW,
+			depth: w,
 			bevelEnabled: false,
 		});
 		geo.rotateY(Math.PI / 2);
-		geo.translate(BX - BW / 2, 0, 0);
-		scene.add(new THREE.Mesh(fixZeroNormals(geo), [M.red, M.wood]));
+		geo.translate(-w / 2, 0, 0);
+		deckG.add(new THREE.Mesh(fixZeroNormals(geo), [M.red, M.woodL]));
 		for (const sx of [-1, 1]) {
-			const x = BX + sx * (BW / 2 - 0.05),
-				posts = [];
-			for (let z = BZ0 - 0.4; z <= BZ1 + 0.4 + 1e-6; z += 0.45) {
-				const y = archY(z) + 0.08;
-				add(stat, boxG(0.08, 0.5, 0.08), M.red, x, y + 0.25, z);
-				posts.push(V(x, y + 0.5, z));
+			const x = sx * (w / 2 - 0.05),
+				posts = [],
+				n = Math.max(4, Math.round((L + 0.5) / 0.46));
+			for (let i = 0; i <= n; i++) {
+				const z = -0.25 + ((L + 0.5) * i) / n,
+					py = y(z) + 0.08;
+				add(g, boxG(0.09, 0.56, 0.09), M.red, x, py + 0.28, z);
+				posts.push(V(x, py + 0.56, z));
 			}
-			for (let i = 0; i < posts.length - 1; i++) {
-				beam(stat, posts[i], posts[i + 1], 0.07, M.red);
-				beam(
-					stat,
-					posts[i].clone().setY(posts[i].y - 0.25),
-					posts[i + 1].clone().setY(posts[i + 1].y - 0.25),
-					0.04,
-					M.red,
-				);
+			for (let i = 0; i < n; i++) {
+				const p = posts[i],
+					q = posts[i + 1];
+				for (const [dy, t] of [
+					[0, 0.09],
+					[-0.24, 0.05],
+				]) {
+					// local-space beam: the group is rotated, so lookAt can't be used here
+					const d = q.clone().sub(p),
+						m = add(
+							g,
+							boxG(t, t, 1),
+							M.red,
+							x,
+							(p.y + q.y) / 2 + dy,
+							(p.z + q.z) / 2,
+						);
+					m.scale.z = d.length() + 0.02;
+					m.rotation.x = -Math.atan2(d.y, d.z);
+				}
 			}
-			for (const p of [posts[0], posts[posts.length - 1]]) {
+			for (const p of [posts[0], posts[n]]) {
+				add(g, boxG(0.16, 0.72, 0.16), M.red, p.x, p.y - 0.2, p.z);
 				add(
-					stat,
-					new THREE.SphereGeometry(0.07, 8, 6),
+					g,
+					new THREE.SphereGeometry(0.1, 8, 6),
 					M.gold,
 					p.x,
-					p.y + 0.07,
+					p.y + 0.22,
 					p.z,
 				);
-				addLamp(V(p.x, p.y + 0.32, p.z), LANTERN_COLS[1], 1, 0.2);
-				add(stat, boxG(0.04, 0.26, 0.04), M.dark, p.x, p.y + 0.14, p.z);
+				const l = g.localToWorld(V(p.x + sx * 0.28, p.y - 0.12, p.z));
+				add(
+					g,
+					boxG(0.2, 0.5, 0.2),
+					M.stoneD,
+					p.x + sx * 0.28,
+					0.25,
+					p.z,
+				);
+				addLamp(l.setY(0.66), LANTERN_COLS[1], 1.05, 0.2);
+				pool(l.x, l.z, 1.8, 0.6);
 			}
 		}
-		for (const z of [BZ0 + 0.4, BZ1 - 0.4])
+		for (const z of [L * 0.3, L * 0.7])
 			for (const sx of [-1, 1])
-				add(
-					stat,
-					cylG(0.09, 0.09, 1.0, 8),
-					M.redW,
-					BX + sx * 0.55,
-					-0.6,
-					z,
-				);
+				add(g, cylG(0.09, 0.09, 1.1, 8), M.redW, sx * w * 0.4, -0.3, z);
 	}
+	map.bridges.forEach(bridge);
 
-	// pier for the ferry, and stone steps down to the water on the south bank
-	{
-		const nz = nEdge(PIER_X);
-		add(stat, boxG(1.0, 0.1, 1.6), M.wood, PIER_X, -0.05, nz + 0.4);
-		for (const sx of [-0.42, 0.42])
-			for (const z of [nz + 0.2, nz + 1.1])
-				add(
-					stat,
-					cylG(0.06, 0.06, 1.1, 6),
-					M.woodD,
-					PIER_X + sx,
-					-0.45,
-					z,
-				);
-		add(
-			stat,
-			cylG(0.04, 0.05, 1.4, 6),
-			M.woodD,
-			PIER_X + 0.42,
-			0.7,
-			nz + 1.1,
-		);
-		add(
-			stat,
-			boxG(0.04, 0.04, 0.36),
-			M.woodD,
-			PIER_X + 0.42,
-			1.38,
-			nz + 1.25,
-		);
-		addLamp(V(PIER_X + 0.42, 1.2, nz + 1.38), LANTERN_COLS[1], 1.1, 0.1);
-		const se = sEdge(STEPS_X);
-		[
-			[-0.12, 0.35],
-			[-0.27, 0.7],
-			[-0.42, 1.05],
-		].forEach(([y, d]) =>
+	// ---------- docks ----------
+	for (const {
+		rect: [x0, y0, x1, y1],
+	} of map.docks) {
+		const w = x1 - x0,
+			d = y1 - y0,
+			n = Math.round(w / 0.3);
+		for (let i = 0; i < n; i++)
 			add(
 				stat,
-				boxG(2.6, 0.18, 0.38),
-				M.stoneL,
-				STEPS_X,
-				y - 0.09,
-				se - d + 0.19,
-			),
-		);
-		for (const sx of [-1.4, 1.4]) {
-			add(
-				stat,
-				boxG(0.3, 0.5, 1.2),
-				M.stoneD,
-				STEPS_X + sx,
-				-0.2,
-				se - 0.5,
+				boxG(w / n - 0.03, 0.08, d),
+				i % 3 ? M.wood : M.woodL,
+				X(x0 + (w / n) * (i + 0.5)),
+				-0.045,
+				Z((y0 + y1) / 2),
 			);
+		for (const x of [x0 + 0.9, x1 - 0.1])
+			for (const y of [y0 + 0.1, (y0 + y1) / 2, y1 - 0.1])
+				add(stat, cylG(0.08, 0.08, 1.1, 6), M.woodD, X(x), -0.4, Z(y));
+		for (const y of [y0 + 0.15, y1 - 0.15]) {
+			add(
+				stat,
+				cylG(0.045, 0.05, 1.5, 6),
+				M.woodD,
+				X(x1 - 0.12),
+				0.7,
+				Z(y),
+			);
+			addLamp(V(X(x1 - 0.12), 1.56, Z(y)), LANTERN_COLS[1], 1.15, 0.1);
+			pool(X(x1 - 0.5), Z(y), 1.8, 0.5);
 		}
 	}
 
@@ -1137,6 +1553,26 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				g.fillRect(0, 0, 10, H);
 				g.fillRect(W - 10, 0, 10, H);
 				g.fillRect(150, 0, 14, H);
+			} else if (kind === 3) {
+				// paper screens and a wooden door
+				g.fillStyle = c(noren || "#3a2a20");
+				g.fillRect(0, 0, W, H);
+				for (const [x, w] of [
+					[14, 70],
+					[172, 70],
+				]) {
+					g.fillStyle = c("#d8c8a0", "#ffc680");
+					g.fillRect(x, 16, w, 56);
+					g.fillStyle = c("#2a1d15");
+					for (let q = x; q <= x + w; q += 17.5)
+						g.fillRect(q - 1, 16, 2.5, 56);
+					for (let q = 16; q <= 72; q += 14)
+						g.fillRect(x, q - 1, w, 2.5);
+				}
+				g.fillStyle = c("#6a4a30", "#5a2c0c");
+				g.fillRect(100, 12, 56, 76);
+				g.fillStyle = c("#2a1d15");
+				g.fillRect(127, 12, 3, 76);
 			} else {
 				g.fillStyle = c("#cdbb98");
 				g.fillRect(0, 0, W, H);
@@ -1155,14 +1591,17 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		return new THREE.MeshStandardMaterial({
 			map,
 			emissiveMap: em,
-			emissive: 0xffffff,
+			emissive: 0xffd095,
 			emissiveIntensity: 0,
 			roughness: 0.9,
 		});
 	}
-	const FAC1 = ["#2c4a5a", "#8a2a1c", "#3f5a3a"].map((n) => facadeTex(1, n)),
+	const FAC1 = ["#2c4a5a", "#8a2a1c", "#3f5a3a", "#5a3a6a", "#b07a2a"].map(
+			(n) => facadeTex(1, n),
+		),
 		FAC2 = [facadeTex(2), facadeTex(2)];
-	const facades = [...FAC1, ...FAC2];
+	const FAC3 = [facadeTex(3), facadeTex(3, "#6a3a2a")];
+	const facades = [...FAC1, ...FAC2, ...FAC3];
 	const kohaku = std(0xffffff, {
 		map: canvasTex(128, 32, (g) => {
 			for (let i = 0; i < 8; i++) {
@@ -1179,171 +1618,967 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		return g;
 	}
 
-	function machiya(x, z, w, d, v) {
+	// four-sided hipped roof with a flared eave
+	function hipRoof(g, w, d, h, y, over = 0.5, top = 0.28, mat = M.tile) {
+		for (const [k, hh, yy] of [
+			[1, h * 0.34, y],
+			[0.74, h * 0.66, y + h * 0.34],
+		]) {
+			const rTop = k === 1 ? 0.74 : top * 0.74,
+				geo = new THREE.CylinderGeometry(
+					rTop * Math.SQRT1_2,
+					k * Math.SQRT1_2,
+					1,
+					4,
+					1,
+				);
+			geo.rotateY(Math.PI / 4);
+			geo.scale(w + over * 2, hh, d + over * 2);
+			add(g, geo, mat, 0, yy + hh / 2, 0);
+		}
+		add(
+			g,
+			boxG(w + over * 2 + 0.06, 0.07, d + over * 2 + 0.06),
+			M.roof,
+			0,
+			y,
+			0,
+		);
+	}
+
+	// ---------- houses: ten styles that share walls, windows and roofs ----------
+	const smokes = []; // chimneys and fires: [world position, strength, season or null]
+	function house(
+		{ at: p, size: [w, d], face, style = "machiya" },
+		v,
+		grand = false,
+	) {
 		const g = new THREE.Group();
-		g.position.set(x, 0, z);
+		g.position.copy(at(p));
+		if (face === "x") g.rotation.y = Math.PI / 2;
 		stat.add(g);
-		add(g, boxG(w + 0.2, 0.14, d + 0.2), M.stoneD, 0, 0.07, 0);
-		add(g, boxG(w, 1.5, d), M.woodD, 0, 0.89, 0);
-		add(
-			g,
-			new THREE.PlaneGeometry(w - 0.1, 1.42),
-			FAC1[v % 3],
-			0,
-			0.87,
-			d / 2 + 0.01,
-		);
-		add(
-			g,
-			boxG(w + 0.5, 0.07, 1.0),
-			M.tile,
-			0,
-			1.8,
-			d / 2 + 0.3,
-		).rotation.x = 0.38;
-		add(g, boxG(w - 0.1, 1.05, d - 0.5), M.plaster, 0, 2.2, -0.25);
-		add(
-			g,
-			new THREE.PlaneGeometry(w - 0.3, 0.95),
-			FAC2[v % 2],
-			0,
-			2.2,
-			d / 2 - 0.24,
-		);
-		add(
-			g,
-			prismRoof(w + 0.6, d + 0.3, 1.1),
-			M.tile,
-			0,
-			2.72 + 1.1 / 3,
-			-0.25,
-		);
-		add(g, boxG(w + 0.7, 0.1, 0.16), M.roof, 0, 3.84, -0.25);
-		add(g, boxG(0.95, 0.3, 0.05), M.dark, w * 0.22, 1.48, d / 2 + 0.06);
-		add(
-			g,
-			cylG(0.17, 0.13, 0.26, 8),
-			M.stoneD,
-			-w / 2 + 0.3,
-			0.27,
-			d / 2 + 0.3,
-		);
-		add(
-			g,
-			new THREE.IcosahedronGeometry(0.26, 0),
-			M.green,
-			-w / 2 + 0.3,
-			0.58,
-			d / 2 + 0.3,
-		);
-		addLamp(
-			V(x + w * 0.1, 1.25, z + d / 2 + 0.3),
-			LANTERN_COLS[v % 3],
-			1.1,
-			0.25 + v * 0.05,
-		);
-	}
-	[
-		[-10.2, 0],
-		[-6.6, 1],
-		[-3.0, 2],
-		[0.6, 3],
-		[4.2, 4],
-	].forEach(([x, v]) => machiya(x, -9.4, 3.2, 2.6, v));
-	machiya(-15.6, 9.8, 3.0, 2.4, 1);
-	machiya(16.2, 10.4, 3.0, 2.4, 2);
-
-	{
-		const g = new THREE.Group();
-		g.position.set(7.6, 0, -9.5);
-		stat.add(g); // storehouse
-		add(g, boxG(2.3, 0.5, 2.3), M.dark, 0, 0.25, 0);
-		add(g, boxG(2.2, 1.9, 2.2), M.white, 0, 1.45, 0);
-		add(g, boxG(0.7, 1.0, 0.06), M.woodD, 0, 1.0, 1.11);
-		add(g, boxG(0.4, 0.3, 0.06), M.dark, 0.55, 2.0, 1.11);
-		add(g, prismRoof(2.8, 2.7, 0.9), M.tile, 0, 2.4 + 0.3, 0);
-		add(g, boxG(2.9, 0.1, 0.14), M.roof, 0, 3.32, 0);
-	}
-
-	{
-		const g = new THREE.Group();
-		g.position.set(-14.6, 0, -8.2);
-		stat.add(g); // pagoda
-		add(g, boxG(3, 0.35, 3), M.stoneL, 0, 0.175, 0);
-		let y = 0.35;
-		for (let k = 0; k < 3; k++) {
-			const s = 2.0 - k * 0.4;
-			add(g, boxG(s, 0.95, s), M.redW, 0, y + 0.475, 0);
-			add(g, boxG(s + 0.25, 0.12, s + 0.25), M.dark, 0, y + 1.0, 0);
+		g.updateMatrixWorld(true);
+		const side = face === "x" ? -1 : 1, // the gable end the camera sees
+			front = d / 2,
+			tile = [M.tile, M.tileB, M.tile, M.tileR][v % 4],
+			plaster = [M.plaster, M.ochre, M.plaster, M.white, M.clay][v % 5];
+		const win = (mat, ww, hh, x, y, z, ry = 0) => {
+			add(g, new THREE.PlaneGeometry(ww, hh), mat, x, y, z).rotation.y =
+				ry;
+		};
+		const sideWin = (mat, ww, hh, x, y, z = 0) =>
+			win(mat, ww, hh, side * x, y, z, (side * Math.PI) / 2);
+		const gableRoof = (ww, dd, h, y, mat = tile, z = 0, turned = false) => {
+			const len = turned ? dd : ww,
+				dep = turned ? ww : dd,
+				r = add(g, prismRoof(len, dep, h), mat, 0, y + h / 3, z),
+				top = add(
+					g,
+					boxG(len + 0.1, 0.11, 0.18),
+					M.roof,
+					0,
+					y + h + 0.02,
+					z,
+				);
+			if (turned) r.rotation.y = top.rotation.y = Math.PI / 2;
+		};
+		const eave = (y, out = 1.0, mat = tile) => {
 			add(
 				g,
-				new THREE.ConeGeometry((s + 1.1) * 0.72, 0.55, 4),
-				M.tile,
+				boxG(w + 0.7, 0.08, out),
+				mat,
 				0,
-				y + 1.33,
+				y,
+				front + out * 0.28,
+			).rotation.x = 0.4;
+			add(
+				g,
+				boxG(0.8, 0.08, d + 0.5),
+				mat,
+				side * (w / 2 + 0.22),
+				y,
+				0.05,
+			).rotation.z = -side * 0.4;
+		};
+		const eaveLamps = (
+			n,
+			y = 1.32,
+			z = front + 0.5,
+			col = null,
+			size = 0.72,
+		) => {
+			for (let i = 0; i < n; i++)
+				addLamp(
+					g.localToWorld(V(-w / 2 + (w * (i + 0.5)) / n, y, z)),
+					col || LANTERN_COLS[i % 4 === 1 ? v % 3 : 1],
+					size,
+					0.15 + Math.random() * 0.5,
+					{ glow: 0.75 },
+				);
+		};
+		const barrel = (x, y, z, s = 1) => {
+			add(
+				g,
+				cylG(0.2 * s, 0.18 * s, 0.36 * s, 10),
+				M.straw,
+				x,
+				y + 0.18 * s,
+				z,
+			);
+			add(
+				g,
+				cylG(0.21 * s, 0.21 * s, 0.05 * s, 10),
+				M.woodD,
+				x,
+				y + 0.27 * s,
+				z,
+			);
+		};
+		const potted = () => {
+			add(
+				g,
+				cylG(0.15, 0.11, 0.24, 8),
+				M.stoneD,
+				-w / 2 + 0.2,
+				0.26,
+				front + 0.28,
+			);
+			add(
+				g,
+				new THREE.IcosahedronGeometry(0.22, 0),
+				M.green,
+				-w / 2 + 0.2,
+				0.54,
+				front + 0.28,
+			);
+		};
+		const seat = () => {
+			add(g, boxG(0.8, 0.05, 0.22), M.woodL, w * 0.22, 0.4, front + 0.3);
+			add(g, boxG(0.7, 0.24, 0.1), M.woodD, w * 0.22, 0.26, front + 0.3);
+		};
+		const spill = (r = 3, a = 0.9) => {
+			const q = g.localToWorld(V(0, 0, front + 0.7)),
+				e = g.localToWorld(V(side * (w / 2 + 0.5), 0, 0));
+			pool(q.x, q.z, r, a);
+			pool(e.x, e.z, 1.7, a * 0.5);
+		};
+		const groundFloor = (H1, f = FAC1[v % FAC1.length], wall = M.woodD) => {
+			add(g, boxG(w, H1, d), wall, 0, 0.14 + H1 / 2, 0);
+			win(f, w - 0.1, H1 - 0.08, 0, 0.14 + H1 / 2, front + 0.01);
+			sideWin(
+				grand ? FAC1[(v + 1) % FAC1.length] : FAC2[v % 2],
+				d - 0.3,
+				H1 * (grand ? 0.94 : 0.62),
+				w / 2 + 0.01,
+				0.2 + H1 / 2,
+			);
+		};
+		add(g, boxG(w + 0.3, 0.14, d + 0.5), M.stone, 0, 0.07, 0.1);
+
+		if (style === "kura") {
+			// fireproof storehouse: thick white walls, dark lattice base, small shuttered windows
+			const ww = w - 0.5,
+				dd = d - 0.2;
+			add(g, boxG(ww + 0.06, 0.95, dd + 0.06), M.namako, 0, 0.6, 0);
+			add(g, boxG(ww, 1.5, dd), M.white, 0, 1.8, 0);
+			add(g, boxG(ww + 0.16, 0.16, dd + 0.16), M.white, 0, 2.5, 0);
+			add(g, boxG(0.8, 1.15, 0.1), M.dark, 0, 0.7, dd / 2 + 0.06);
+			win(M_GLOW, 0.46, 0.9, 0, 0.66, dd / 2 + 0.12);
+			for (const x of [-ww * 0.28, ww * 0.28]) {
+				add(g, boxG(0.5, 0.46, 0.06), M.dark, x, 1.9, dd / 2 + 0.03);
+				win(FAC2[0], 0.34, 0.3, x, 1.9, dd / 2 + 0.07);
+			}
+			add(
+				g,
+				boxG(0.06, 0.46, 0.5),
+				M.dark,
+				side * (ww / 2 + 0.03),
+				1.9,
 				0,
-			).rotation.y = Math.PI / 4;
+			);
+			sideWin(FAC2[1], 0.34, 0.3, ww / 2 + 0.07, 1.9);
+			gableRoof(ww + 0.5, dd + 0.6, 0.95, 2.62, M.tile);
+			barrel(ww / 2 - 0.25, 0.14, dd / 2 + 0.35);
+			eaveLamps(1, 1.55, dd / 2 + 0.36, LANTERN_COLS[1], 0.95);
+			spill(2, 0.55);
+		} else if (style === "thatch") {
+			// farmhouse: low walls under a steep thatched roof with crossed ridge logs
+			groundFloor(1.15, FAC3[v % 2], M.clay);
+			const h = 1.9;
+			const r = add(
+				g,
+				prismRoof(w + 0.6, d + 1.3, h),
+				M.thatch,
+				0,
+				1.2 + h / 3,
+				0,
+			);
+			r.scale.y = 1.02;
+			add(g, boxG(w + 0.75, 0.16, 0.3), M.thatchD, 0, 1.2 + h, 0);
+			for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 4)
+				for (const a of [-0.7, 0.7])
+					add(
+						g,
+						boxG(0.07, 0.62, 0.07),
+						M.woodD,
+						x,
+						1.3 + h,
+						0,
+					).rotation.x = a;
+			add(g, boxG(w - 0.2, 0.1, 0.5), M.woodL, 0, 0.3, front + 0.22);
+			for (let i = 0; i < 4; i++)
+				add(
+					g,
+					cylG(0.07, 0.07, 0.6, 6),
+					M.wood,
+					side * (w / 2 + 0.12),
+					0.22 + (i >> 1) * 0.14,
+					-0.3 + (i % 2) * 0.15,
+				).rotation.x = HALF;
+			eaveLamps(2, 1.12, front + 0.62, LANTERN_COLS[1], 0.7);
+			smokes.push([g.localToWorld(V(w * 0.2, 1.25 + h, 0)), 0.7, null]);
+			spill(2.3, 0.6);
+		} else if (style === "estate") {
+			// single-storey residence: wide veranda, paper screens, hipped roof
+			groundFloor(1.3, FAC3[v % 2], plaster);
+			add(g, boxG(w + 0.2, 0.1, 0.6), M.woodL, 0, 0.34, front + 0.3);
+			for (let i = 0; i <= 4; i++)
+				add(
+					g,
+					boxG(0.08, 1.25, 0.08),
+					M.woodD,
+					-w / 2 + (w * i) / 4,
+					0.78,
+					front + 0.52,
+				);
+			hipRoof(
+				g,
+				w,
+				d + 0.5,
+				1.15,
+				1.46,
+				0.5,
+				0.5,
+				v % 2 ? M.tileB : M.tile,
+			);
+			add(g, boxG(w * 0.62, 0.12, 0.2), M.roof, 0, 2.66, 0);
+			eaveLamps(2, 1.2, front + 0.7);
+			potted();
+			spill(2.6, 0.8);
+		} else if (style === "ryokan") {
+			// inn: three storeys, red balcony rails, a lantern on every floor
+			groundFloor(1.45);
+			eave(1.72);
+			let y = 1.75;
+			for (const [k, ww, dd] of [
+				[0, w - 0.2, d - 0.4],
+				[1, w - 0.6, d - 0.8],
+			]) {
+				add(g, boxG(ww, 1.05, dd), plaster, 0, y + 0.52, -0.1);
+				win(FAC2[k], ww - 0.3, 0.84, 0, y + 0.52, dd / 2 - 0.09);
+				sideWin(
+					FAC2[1 - k],
+					dd - 0.4,
+					0.8,
+					ww / 2 + 0.01,
+					y + 0.52,
+					-0.1,
+				);
+				add(
+					g,
+					boxG(ww + 0.3, 0.06, 0.34),
+					M.woodL,
+					0,
+					y + 0.06,
+					dd / 2 + 0.06,
+				);
+				add(
+					g,
+					boxG(ww + 0.3, 0.05, 0.05),
+					M.red,
+					0,
+					y + 0.38,
+					dd / 2 + 0.21,
+				);
+				for (let i = 0; i <= 6; i++)
+					add(
+						g,
+						boxG(0.04, 0.32, 0.04),
+						M.red,
+						-ww / 2 - 0.12 + ((ww + 0.24) * i) / 6,
+						y + 0.22,
+						dd / 2 + 0.21,
+					);
+				for (const x of [-ww * 0.3, ww * 0.3])
+					addLamp(
+						g.localToWorld(V(x, y + 0.82, dd / 2 + 0.28)),
+						LANTERN_COLS[k ? 2 : 0],
+						0.7,
+						0.2 + k * 0.1,
+						{ glow: 0.7 },
+					);
+				y += 1.05;
+				if (!k) {
+					hipRoof(g, ww, dd, 0.34, y, 0.42, 0.95, tile);
+					y += 0.24;
+				}
+			}
+			hipRoof(g, w - 0.6, d - 0.8, 1.0, y, 0.5, 0.45, tile);
+			eaveLamps(4);
+			seat();
+			spill();
+		} else if (style === "bathhouse") {
+			// sento: curved gable over the door, blue noren, tall brick chimney
+			groundFloor(1.5, FAC1[0], M.woodD);
+			add(g, boxG(w - 0.3, 0.7, d - 0.3), M.white, 0, 1.95, -0.1);
+			win(FAC2[0], w - 0.9, 0.46, 0, 2.0, d / 2 - 0.24);
+			eave(1.66, 0.9, M.tileB);
+			gableRoof(w + 0.7, d + 0.5, 1.25, 2.3, M.tileB, -0.1);
+			const arch = new THREE.TorusGeometry(0.62, 0.12, 6, 16, Math.PI);
+			arch.scale(1.25, 0.7, 2.4);
+			add(g, arch, M.tileB, 0, 1.62, front + 0.5);
+			add(g, boxG(1.3, 0.1, 0.5), M.woodL, 0, 1.6, front + 0.45);
+			for (const x of [-0.7, 0.7])
+				add(g, boxG(0.1, 1.5, 0.1), M.woodD, x, 0.8, front + 0.62);
+			add(g, cylG(0.17, 0.24, 3.4, 10), M.brick, -w * 0.3, 3.3, -d * 0.3);
+			add(g, cylG(0.22, 0.2, 0.14, 10), M.dark, -w * 0.3, 5.0, -d * 0.3);
+			smokes.push([
+				g.localToWorld(V(-w * 0.3, 5.1, -d * 0.3)),
+				1.5,
+				null,
+			]);
+			eaveLamps(2, 1.3, front + 0.78, LANTERN_COLS[1], 1);
+			spill();
+		} else if (style === "brewery") {
+			// sake brewery: board walls, stones holding a shingle roof, cedar ball and barrels
+			groundFloor(1.45, FAC1[2], M.wood);
+			for (let i = 0; i < 7; i++)
+				add(
+					g,
+					boxG(0.05, 1.4, 0.04),
+					M.woodD,
+					side * (w / 2 + 0.02),
+					0.85,
+					-d / 2 + (d * (i + 0.5)) / 7,
+				);
+			const h = 0.8;
+			gableRoof(w + 0.9, d + 1.0, h, 1.55, M.shingle);
+			for (let i = 0; i < 6; i++)
+				for (const k of [0.3, 0.7])
+					add(
+						g,
+						new THREE.IcosahedronGeometry(0.1, 0),
+						M.stoneL,
+						-w / 2 + (w * (i + 0.5)) / 6,
+						1.62 + h * k,
+						(d / 2 + 0.5) * (1 - k) + 0.04,
+					);
+			add(
+				g,
+				new THREE.IcosahedronGeometry(0.24, 1),
+				M.leafy,
+				0,
+				1.34,
+				front + 0.5,
+			);
+			for (const [x, y, z] of [
+				[w / 2 - 0.1, 0.14, 0.5],
+				[w / 2 - 0.55, 0.14, 0.5],
+				[w / 2 - 0.32, 0.5, 0.5],
+				[-w / 2 + 0.2, 0.14, 0.45],
+			])
+				barrel(x, y, front + z, 1);
+			eaveLamps(2, 1.3, front + 0.55, LANTERN_COLS[0], 0.95);
+			spill(2.6, 0.75);
+		} else if (style === "workshop") {
+			// open-front workshop: glowing forge inside, tools on the wall
+			add(g, boxG(w, 1.4, 0.12), M.woodD, 0, 0.84, -d / 2 + 0.06);
+			for (const s of [-1, 1])
+				add(
+					g,
+					boxG(0.12, 1.4, d),
+					M.woodD,
+					s * (w / 2 - 0.06),
+					0.84,
+					0,
+				);
+			win(M_GLOW, w - 0.3, 1.2, 0, 0.8, -d / 2 + 0.14);
+			for (const x of [-w / 2 + 0.08, 0, w / 2 - 0.08])
+				add(g, boxG(0.12, 1.4, 0.12), M.wood, x, 0.84, front - 0.06);
+			add(g, boxG(0.9, 0.5, 0.5), M.brick, -w * 0.22, 0.4, -0.2);
+			add(g, boxG(0.6, 0.06, 0.3), M_GLOW, -w * 0.22, 0.67, -0.2);
+			add(g, boxG(1.0, 0.07, 0.44), M.woodL, w * 0.22, 0.6, front - 0.5);
+			add(g, boxG(w * 0.94, 0.34, 0.04), M.noren, 0, 1.36, front + 0.02);
+			gableRoof(w + 0.6, d + 0.8, 0.95, 1.55, M.tileR, 0, true);
+			add(g, boxG(0.34, 0.6, 0.34), M.brick, -w * 0.22, 2.35, -0.3);
+			smokes.push([g.localToWorld(V(-w * 0.22, 2.7, -0.3)), 1, null]);
+			eaveLamps(2, 1.2, front + 0.4, LANTERN_COLS[0], 0.8);
+			spill(2.6, 0.9);
+		} else {
+			// townhouses: the plain one, one with its gable to the street, and the red-lantern pub
+			const pub = style === "izakaya",
+				turned = style === "gable";
+			groundFloor(1.5, pub ? FAC1[1] : undefined);
+			eave(1.78, 1.0, pub ? M.tileR : tile);
+			add(
+				g,
+				boxG(w - 0.2, 1.05, d - 0.4),
+				pub ? M.woodD : plaster,
+				0,
+				2.24,
+				-0.15,
+			);
+			for (const x of [-w / 2 + 0.14, 0, w / 2 - 0.14])
+				add(g, boxG(0.1, 1.05, 0.06), M.woodD, x, 2.24, d / 2 - 0.33);
+			win(FAC2[v % 2], w - 0.5, 0.86, 0, 2.24, d / 2 - 0.34);
+			sideWin(FAC2[(v + 1) % 2], d - 0.9, 0.8, w / 2 - 0.09, 2.24, -0.15);
+			gableRoof(
+				w + (turned ? 0.6 : 0.8),
+				d + (turned ? 0.5 : 0.6),
+				turned ? 1.3 : 1.15,
+				2.76,
+				pub ? M.tileR : tile,
+				-0.15,
+				turned,
+			);
+			if (turned) {
+				// plaster triangle and beam in the street-side gable
+				const s = new THREE.Shape();
+				s.moveTo(-w / 2 + 0.15, 0);
+				s.lineTo(w / 2 - 0.15, 0);
+				s.lineTo(0, 0.95);
+				add(
+					g,
+					new THREE.ShapeGeometry(s),
+					plaster,
+					0,
+					2.82,
+					d / 2 + 0.12,
+				);
+				add(g, boxG(0.09, 0.9, 0.05), M.woodD, 0, 3.24, d / 2 + 0.15);
+				add(
+					g,
+					boxG(w * 0.6, 0.08, 0.05),
+					M.woodD,
+					0,
+					3.1,
+					d / 2 + 0.15,
+				);
+			} else
+				for (const s of [-1, 1])
+					add(
+						g,
+						boxG(0.1, 0.26, 0.26),
+						M.roofE,
+						s * (w / 2 + 0.42),
+						3.9,
+						-0.15,
+					);
+			if (pub) {
+				// a row of big red lanterns, a hanging sign and barrels outside
+				eaveLamps(5, 1.28, front + 0.52, LANTERN_COLS[2], 1.15);
+				add(
+					g,
+					boxG(0.08, 1.0, 0.42),
+					M.woodL,
+					side * (w / 2 + 0.36),
+					2.3,
+					front - 0.1,
+				);
+				add(
+					g,
+					boxG(0.1, 0.7, 0.26),
+					M.red,
+					side * (w / 2 + 0.36),
+					2.3,
+					front - 0.1,
+				);
+				barrel(w / 2 - 0.2, 0.14, front + 0.36);
+				barrel(w / 2 - 0.62, 0.14, front + 0.36);
+			} else {
+				eaveLamps(grand ? 6 : 4);
+				potted();
+				seat();
+			}
+			spill();
+		}
+	}
+	map.houses.forEach((h, i) => house(h, i));
+
+	// ---------- landmarks ----------
+	const wall = (x0, y0, x1, y1) => {
+		const l = Math.hypot(x1 - x0, y1 - y0),
+			g = new THREE.Group();
+		g.position.copy(at([(x0 + x1) / 2, (y0 + y1) / 2]));
+		g.rotation.y = -Math.atan2(y1 - y0, x1 - x0);
+		stat.add(g);
+		add(g, boxG(l, 0.4, 0.4), M.stone, 0, 0.2, 0);
+		add(g, boxG(l, 0.6, 0.26), M.plaster, 0, 0.7, 0);
+		add(g, prismRoof(l + 0.1, 0.62, 0.3), M.tile, 0, 1.08, 0);
+	};
+	{
+		// castle: battered stone base, three white storeys, each with its own roof
+		const g = new THREE.Group(),
+			c = landmark("castle");
+		g.position.copy(c);
+		stat.add(g);
+		const base = new THREE.CylinderGeometry(
+			2.05 * Math.SQRT2,
+			2.7 * Math.SQRT2,
+			2.1,
+			4,
+			4,
+		);
+		base.rotateY(Math.PI / 4);
+		add(g, base, sideMat, 0, 1.05, 0);
+		let y = 2.1;
+		for (const [s, h, o] of [
+			[3.7, 1.25, 0.55],
+			[2.8, 1.1, 0.5],
+			[1.9, 1.0, 0.5],
+		]) {
+			add(g, boxG(s, h, s), M.white, 0, y + h / 2, 0);
+			for (const [x, z, r] of [
+				[0, s / 2 + 0.01, 0],
+				[s / 2 + 0.01, 0, Math.PI / 2],
+			])
+				add(
+					g,
+					new THREE.PlaneGeometry(s * 0.82, h * 0.62),
+					FAC2[0],
+					x,
+					y + h * 0.46,
+					z,
+				).rotation.y = r;
+			hipRoof(
+				g,
+				s,
+				s,
+				s === 1.9 ? 1.25 : 0.7,
+				y + h,
+				o,
+				s === 1.9 ? 0.3 : 0.9,
+			);
+			y += h + (s === 1.9 ? 1.25 : 0.42);
+		}
+		for (const s of [-0.5, 0.5])
+			add(g, boxG(0.12, 0.34, 0.16), M.gold, s, y + 0.1, 0);
+		// gate on the street side
+		add(g, boxG(0.5, 1.7, 1.5), M.woodD, 2.45, 0.85, 0.2);
+		add(
+			g,
+			new THREE.PlaneGeometry(1.3, 1.4),
+			FAC1[1],
+			2.71,
+			0.8,
+			0.2,
+		).rotation.y = Math.PI / 2;
+		add(g, boxG(0.9, 0.12, 2.0), M.tile, 2.5, 1.76, 0.2);
+		for (const dz of [-0.75, 1.15])
+			addLamp(V(c.x + 2.95, 1.3, c.z + dz), LANTERN_COLS[0], 1.2, 0.1);
+		pool(c.x + 3.4, c.z + 0.2, 2.6, 0.9);
+		wall(1.1, 15.5, 5, 15.5);
+		wall(1.1, 8.6, 6.5, 8.6);
+		wall(1.1, 8.6, 1.1, 15.5);
+	}
+	const hillY = map.hill.height;
+	{
+		// shrine hill: rocky sides, grass top, stone stairs
+		const { center, radius, stairs } = map.hill,
+			g = new THREE.Group();
+		g.position.copy(at(center));
+		stat.add(g);
+		const rock = new THREE.CylinderGeometry(0.93, 1.05, hillY, 30, 3, true),
+			p = rock.attributes.position;
+		for (let i = 0; i < p.count; i++) {
+			const a = Math.atan2(p.getZ(i), p.getX(i)),
+				k =
+					1 +
+					0.035 * Math.sin(a * 7 + p.getY(i) * 3) +
+					0.025 * Math.sin(a * 13 + p.getY(i) * 5);
+			p.setX(i, p.getX(i) * k);
+			p.setZ(i, p.getZ(i) * k);
+		}
+		rock.computeVertexNormals();
+		rock.scale(radius[0], 1, radius[1]);
+		add(g, rock, M.rock, 0, hillY / 2, 0);
+		const cap = new THREE.CylinderGeometry(0.965, 0.99, 0.14, 30);
+		cap.scale(radius[0], 1, radius[1]);
+		add(g, cap, M.grass, 0, hillY - 0.068, 0);
+		const n = 9;
+		for (let i = 0; i < n; i++) {
+			const h = (hillY * (i + 1)) / n,
+				l = (stairs.from - stairs.to) / n;
+			add(
+				stat,
+				boxG(stairs.width, h, l + 0.02),
+				i % 2 ? M.stone : M.stoneL,
+				X(stairs.x),
+				h / 2,
+				Z(stairs.from - l * (i + 0.5)),
+			);
+		}
+		for (const s of [-1, 1])
+			for (const k of [0.1, 0.9]) {
+				const x = X(stairs.x + s * (stairs.width / 2 + 0.22)),
+					z = Z(lerp(stairs.from, stairs.to, k)),
+					y = hillY * k;
+				add(stat, boxG(0.2, 0.7, 0.2), M.stone, x, y + 0.2, z);
+				addLamp(V(x, y + 0.72, z), LANTERN_COLS[1], 1, 0.2);
+			}
+		pool(X(22), Z(8.4), 2, 0.6);
+	}
+	{
+		// pagoda
+		const c = landmark("pagoda"),
+			g = new THREE.Group();
+		g.position.set(c.x, hillY, c.z);
+		stat.add(g);
+		add(g, boxG(2.9, 0.3, 2.9), M.stoneL, 0, 0.15, 0);
+		let y = 0.3;
+		for (let k = 0; k < 5; k++) {
+			const s = 1.9 - k * 0.24,
+				h = 0.82 - k * 0.05;
+			add(g, boxG(s, h, s), M.redW, 0, y + h / 2, 0);
+			for (const [x, z, r] of [
+				[0, s / 2 + 0.01, 0],
+				[s / 2 + 0.01, 0, Math.PI / 2],
+			])
+				add(
+					g,
+					new THREE.PlaneGeometry(s * 0.8, h * 0.66),
+					FAC2[1],
+					x,
+					y + h * 0.46,
+					z,
+				).rotation.y = r;
+			hipRoof(
+				g,
+				s,
+				s,
+				k === 4 ? 0.7 : 0.42,
+				y + h,
+				0.5,
+				k === 4 ? 0.12 : 0.85,
+			);
 			for (const [cx, cz] of [
 				[1, 1],
 				[1, -1],
 				[-1, 1],
-				[-1, -1],
 			])
 				addLamp(
 					V(
-						-14.6 + cx * (s + 0.9) * 0.5,
-						y + 0.88,
-						-8.2 + cz * (s + 0.9) * 0.5,
+						c.x + cx * (s / 2 + 0.42),
+						hillY + y + h - 0.16,
+						c.z + cz * (s / 2 + 0.42),
 					),
 					LANTERN_COLS[k % 3],
-					0.75,
+					0.65,
 					0.05 + k * 0.1,
 				);
-			y += 1.45;
+			y += h + 0.34;
 		}
-		add(g, cylG(0.05, 0.07, 1.7, 6), M.gold, 0, y + 0.7, 0);
+		add(g, cylG(0.04, 0.07, 1.7, 6), M.gold, 0, y + 1.0, 0);
 		for (let i = 0; i < 5; i++)
 			add(
 				g,
-				new THREE.TorusGeometry(0.13 - i * 0.012, 0.025, 5, 10),
+				new THREE.TorusGeometry(0.14 - i * 0.014, 0.026, 5, 10),
 				M.gold,
 				0,
-				y + 0.3 + i * 0.2,
+				y + 0.6 + i * 0.2,
 				0,
 			).rotation.x = Math.PI / 2;
-		add(g, new THREE.SphereGeometry(0.09, 8, 6), M.gold, 0, y + 1.6, 0);
+		add(g, new THREE.SphereGeometry(0.08, 8, 6), M.gold, 0, y + 1.88, 0);
 	}
+	{
+		// pond: cherry island, teahouse on its platform, rocks along the edge
+		const rockAt = (x, z, r, y = -0.3) => {
+			const m = add(
+				stat,
+				new THREE.IcosahedronGeometry(r, 0),
+				pick([M.stone, M.stoneD, M.stoneL]),
+				x,
+				y,
+				z,
+			);
+			m.rotation.set(rand(0, 3), rand(0, 3), 0);
+			m.scale.y = 0.7;
+		};
+		const isl = map.pond.island,
+			ic = at(isl.center),
+			plat = map.pond.platform,
+			pc = at(plat.center);
+		add(
+			stat,
+			new THREE.CylinderGeometry(isl.radius, isl.radius * 1.15, 0.9, 14),
+			M.grass,
+			ic.x,
+			-0.45,
+			ic.z,
+		);
+		for (let a = 0; a < 6.2; a += 0.52)
+			rockAt(
+				ic.x + Math.cos(a) * isl.radius * 1.08,
+				ic.z + Math.sin(a) * isl.radius * 1.08,
+				rand(0.2, 0.34),
+			);
+		for (let a = 0; a < 6.28; a += 0.17) {
+			const r = map.pond.radius - 0.06;
+			if (Math.abs(Math.sin(a)) < 0.2 && Math.cos(a) > 0) continue;
+			rockAt(
+				POND.x + Math.cos(a) * r,
+				POND.z + Math.sin(a) * r,
+				rand(0.16, 0.36),
+				rand(-0.3, -0.05),
+			);
+		}
+		add(
+			stat,
+			new THREE.CylinderGeometry(
+				plat.radius,
+				plat.radius * 1.06,
+				0.9,
+				20,
+			),
+			M.stone,
+			pc.x,
+			-0.44,
+			pc.z,
+		);
+		const g = new THREE.Group();
+		g.position.copy(pc);
+		stat.add(g);
+		for (const sx of [-0.78, 0.78])
+			for (const sz of [-0.78, 0.78]) {
+				add(g, boxG(0.11, 1.5, 0.11), M.woodD, sx, 0.75, sz);
+				addLamp(
+					V(pc.x + sx * 1.15, 1.22, pc.z + sz * 1.15),
+					LANTERN_COLS[1],
+					0.95,
+					0.15,
+				);
+			}
+		for (const [x, z, w, d] of [
+			[0, -0.78, 1.56, 0.05],
+			[-0.78, 0, 0.05, 1.56],
+		])
+			add(g, boxG(w, 0.4, d), M.wood, x, 0.28, z);
+		hipRoof(g, 1.6, 1.6, 0.95, 1.5, 0.42, 0.14);
+		add(g, new THREE.SphereGeometry(0.08, 8, 6), M.gold, 0, 2.5, 0);
+		add(g, boxG(0.6, 0.24, 0.4), M.woodL, -0.35, 0.14, -0.3);
+		pool(pc.x, pc.z, 2, 0.8);
+	}
+	function banner(x, z, h = 1.9) {
+		add(stat, cylG(0.025, 0.035, h, 5), M.dark, x, h / 2, z);
+		add(stat, boxG(0.42, 0.03, 0.03), M.dark, x + 0.18, h - 0.06, z);
+		const m = add(
+			stat,
+			new THREE.PlaneGeometry(0.36, 1.3),
+			M_FLAG,
+			x + 0.2,
+			h - 0.74,
+			z,
+		);
+		m.rotation.y = 0.5;
+	}
+	{
+		// festival tower on the central plaza
+		const c = PLAZA,
+			g = new THREE.Group();
+		g.position.copy(c);
+		stat.add(g);
+		add(g, cylG(1.9, 2.0, 0.16, 36), M.stoneL, 0, 0.08, 0);
+		add(g, cylG(1.6, 1.7, 0.16, 36), M.stone, 0, 0.22, 0);
+		const legs = [
+			[1, 1],
+			[1, -1],
+			[-1, -1],
+			[-1, 1],
+		];
+		const lvl = (s, y) =>
+			legs.map(([a, b]) => V(c.x + a * s, y, c.z + b * s));
+		const b0 = lvl(1.15, 0.3),
+			b1 = lvl(0.78, 2.1);
+		const wb = (p, q, t, m) => beam(stat, p, q, t, m);
+		for (let i = 0; i < 4; i++) {
+			const j = (i + 1) % 4;
+			wb(b0[i], b1[i], 0.17, M.woodD);
+			wb(b0[i], b1[j], 0.08, M.wood);
+			wb(b0[j], b1[i], 0.08, M.wood);
+			for (const k of [0.15, 0.5, 0.85])
+				wb(
+					b0[i].clone().lerp(b1[i], k),
+					b0[j].clone().lerp(b1[j], k),
+					0.09,
+					M.wood,
+				);
+		}
+		// two lantern-walled rooms with balconies
+		let y = 2.1;
+		for (const [s, h] of [
+			[1.5, 1.15],
+			[1.2, 1.0],
+		]) {
+			add(g, boxG(s + 0.7, 0.12, s + 0.7), M.woodL, 0, y, 0);
+			add(g, boxG(s * 0.82, h, s * 0.82), M_GLOW, 0, y + h / 2, 0);
+			for (const [a, b] of legs) {
+				add(
+					g,
+					boxG(0.12, h, 0.12),
+					M.woodD,
+					(a * s) / 2,
+					y + h / 2,
+					(b * s) / 2,
+				);
+				add(
+					g,
+					boxG(0.06, 0.32, 0.06),
+					M.red,
+					a * (s / 2 + 0.3),
+					y + 0.2,
+					b * (s / 2 + 0.3),
+				);
+			}
+			for (const q of [-1, 1]) {
+				add(
+					g,
+					boxG(s + 0.66, 0.05, 0.05),
+					M.red,
+					0,
+					y + 0.36,
+					q * (s / 2 + 0.3),
+				);
+				add(
+					g,
+					boxG(0.05, 0.05, s + 0.66),
+					M.red,
+					q * (s / 2 + 0.3),
+					y + 0.36,
+					0,
+				);
+			}
+			for (let r = 0; r < 2; r++)
+				for (let i = 0; i < 4; i++) {
+					const u = (i - 1.5) * s * 0.25,
+						ly = c.y + y + 0.38 + r * 0.42,
+						o = s * 0.5 + 0.04;
+					addLamp(
+						V(c.x + u, ly, c.z + o),
+						LANTERN_COLS[1],
+						1,
+						0.08 * i,
+						{ glow: 0.55 },
+					);
+					addLamp(
+						V(c.x + o, ly, c.z + u),
+						LANTERN_COLS[1],
+						1,
+						0.08 * i,
+						{ glow: 0.55 },
+					);
+				}
+			y += h;
+			if (s === 1.5) {
+				hipRoof(g, s, s, 0.34, y, 0.42, 0.95);
+				y += 0.34;
+			}
+		}
+		hipRoof(g, 1.2, 1.2, 0.95, y, 0.55, 0.1);
+		add(g, cylG(0.03, 0.06, 0.5, 6), M.gold, 0, y + 1.15, 0);
+		add(g, new THREE.SphereGeometry(0.1, 8, 6), M.gold, 0, y + 1.0, 0);
+		for (const s of [-0.5, 0.5]) {
+			add(
+				g,
+				new THREE.PlaneGeometry(0.46, 1.1),
+				M_FLAG,
+				s,
+				1.45,
+				1.06,
+			).rotation.x = -0.2;
+			const m = add(
+				g,
+				new THREE.PlaneGeometry(0.46, 1.1),
+				M_FLAG,
+				1.06,
+				1.45,
+				s,
+			);
+			m.rotation.y = Math.PI / 2;
+		}
+		for (let i = 0; i < 10; i++) {
+			const a = ((i + 0.5) / 10) * Math.PI * 2,
+				x = c.x + Math.cos(a) * 4.75,
+				z = c.z + Math.sin(a) * 4.75;
+			lanternString(
+				V(c.x, 4.1, c.z),
+				poleTop(x, z, 2.5),
+				8,
+				0.5,
+				0.75,
+				0.15,
+			);
+			const a2 = (i / 10) * Math.PI * 2;
+			if (i % 5)
+				banner(c.x + Math.cos(a2) * 2.75, c.z + Math.sin(a2) * 2.75);
+		}
+		pool(c.x, c.z, 5.4, 1);
+		pool(c.x, c.z, 2.8, 0.8);
+	}
+	for (const [x, y] of [
+		[28.9, 15.6],
+		[31.5, 15.6],
+		[28.9, 20.3],
+		[40, 20.6],
+		[43.3, 15.5],
+		[43.2, 26.6],
+		[40, 31.9],
+		[34.2, 9.6],
+		[37.3, 9.6],
+		[17.3, 22.2],
+		[23.4, 14.6],
+	])
+		banner(X(x), Z(y));
 
 	{
-		const g = new THREE.Group();
-		g.position.set(11, 0, -9.3);
-		stat.add(g); // shrine hall
-		add(g, boxG(4.4, 0.5, 3.4), M.stoneL, 0, 0.25, 0);
-		add(g, boxG(1.4, 0.25, 0.7), M.stoneL, 0, 0.125, 2.0);
-		add(g, boxG(3.4, 1.5, 2.4), M.woodD, 0, 1.25, -0.1);
-		add(g, new THREE.PlaneGeometry(3.3, 1.4), FAC1[1], 0, 1.22, 1.11);
-		for (const sx of [-1.75, 1.75])
-			for (const sz of [-1.35, 1.15])
-				add(g, cylG(0.09, 0.09, 1.6, 8), M.redW, sx, 1.3, sz);
-		add(g, prismRoof(4.6, 3.9, 1.5), M.tile, 0, 2.05 + 0.5, -0.1);
-		add(g, boxG(4.5, 0.14, 0.2), M.dark, 0, 3.57, -0.1);
-		for (const sx of [-2.1, 2.1])
+		// shrine at the end of Market Street
+		const c = landmark("shrine"),
+			g = new THREE.Group();
+		g.position.copy(c);
+		stat.add(g);
+		add(g, boxG(4.2, 0.5, 2.9), M.stoneL, 0, 0.25, 0);
+		add(g, boxG(1.4, 0.25, 0.5), M.stoneL, 0, 0.125, 1.65);
+		add(g, boxG(3.2, 1.5, 2.0), M.woodD, 0, 1.25, -0.2);
+		add(g, new THREE.PlaneGeometry(3.1, 1.4), FAC1[1], 0, 1.22, 0.81);
+		add(
+			g,
+			new THREE.PlaneGeometry(1.7, 1.0),
+			FAC2[0],
+			1.61,
+			1.25,
+			-0.2,
+		).rotation.y = Math.PI / 2;
+		for (const sx of [-1.7, 1.7])
+			for (const sz of [-1.2, 1.05])
+				add(g, cylG(0.09, 0.09, 1.6, 8), M.red, sx, 1.3, sz);
+		add(g, prismRoof(4.5, 3.5, 1.4), M.tile, 0, 2.05 + 1.4 / 3, -0.1);
+		add(g, boxG(4.4, 0.14, 0.2), M.dark, 0, 3.47, -0.1);
+		for (const sx of [-2.05, 2.05])
 			for (const a of [-0.5, 0.5])
 				add(
 					g,
 					boxG(0.08, 0.9, 0.12),
-					M.dark,
+					M.gold,
 					sx,
-					3.65,
+					3.6,
 					-0.1,
-				).rotation.z = a;
-		add(g, cylG(0.07, 0.07, 3.0, 8), M.straw, 0, 2.0, 1.3).rotation.z =
+				).rotation.x = a;
+		add(g, cylG(0.07, 0.07, 2.8, 8), M.straw, 0, 1.95, 1.15).rotation.z =
 			Math.PI / 2;
 		for (const sx of [-0.9, 0, 0.9])
-			add(g, boxG(0.1, 0.32, 0.02), M.white, sx, 1.78, 1.33);
-		add(g, boxG(0.9, 0.45, 0.5), M.wood, 0, 0.725, 1.7);
-		addLamp(V(11 - 1.75, 1.75, -9.3 + 1.4), LANTERN_COLS[2], 1.2, 0.15);
-		addLamp(V(11 + 1.75, 1.75, -9.3 + 1.4), LANTERN_COLS[2], 1.2, 0.15);
+			add(g, boxG(0.1, 0.32, 0.02), M.white, sx, 1.74, 1.18);
+		for (const sx of [-1.7, 1.7])
+			addLamp(V(c.x + sx, 1.7, c.z + 1.3), LANTERN_COLS[2], 1.2, 0.15);
+		pool(c.x, c.z + 2, 2.8, 0.9);
 	}
 	function torii(x, z, w, h) {
 		const g = new THREE.Group();
@@ -1358,8 +2593,23 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		add(g, boxG(w + 0.3, 0.14, 0.16), M.red, 0, h - 0.55, 0);
 		add(g, boxG(0.14, 0.42, 0.1), M.dark, 0, h - 0.3, 0);
 	}
-	torii(11, -5.95, 2.4, 2.8);
-	torii(-17.2, STREET_Z, 2.6, 2.7);
+	torii(X(35.8), Z(9.35), 2.0, 2.4);
+	{
+		const first = stat.children.length;
+		torii(X(22), Z(5.2), 1.9, 2.2);
+		stat.children[first].position.y = hillY;
+	}
+	// corner teahouse
+	house(
+		{
+			at: map.landmarks.find((l) => l.id === "corner_shop").at,
+			size: [3.8, 3.6],
+			face: "y",
+			storeys: 2,
+		},
+		1,
+		true,
+	);
 
 	function toro(x, z, s = 1) {
 		const g = new THREE.Group();
@@ -1383,19 +2633,17 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			glow: 0.9,
 		});
 	}
-	[
-		[9.7, -6.9],
-		[12.3, -6.9],
-		[9.7, -8.3],
-		[12.3, -8.3],
-		[-16.4, -1.9],
-		[-13.4, -6.4],
-		[-12.6, 6.9],
-		[-1.9, 6.0],
-		[-0.1, 6.0],
-		[6.9, 6.3],
-		[15.6, 6.6],
-	].forEach(([x, z]) => toro(x, z));
+	for (const [x, y] of [
+		[20.9, 9.4],
+		[23.1, 9.4],
+		[33.6, 9.3],
+		[38, 9.3],
+		[17.4, 24.6],
+		[8.3, 17.2],
+		[32.2, 29.1],
+		[40.2, 28.6],
+	])
+		toro(X(x), Z(y));
 
 	function bench(x, z, ry = 0) {
 		const g = new THREE.Group();
@@ -1462,29 +2710,199 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			).scale.y = l;
 		}
 	}
-	bench(4.4, nEdge(4.4) - 0.55);
-	bench(9.2, nEdge(9.2) - 0.55);
-	bench(-4.2, sEdge(-4.2) + 0.5, Math.PI);
-	bench(7.6, sEdge(7.6) + 0.5, Math.PI);
-	maple(-12.8, -1.1, 0.9);
-	maple(15.5, -3.0);
-	maple(-16.4, 7.4, 0.9);
-	maple(16.4, 7.6, 0.8);
-	maple(14.2, -9.2, 1.3, [M.green, M.pine]);
-	pine(-17.4, -6.5, 1.1);
-	pine(-16.5, 12.2);
-	pine(9.0, 12.6, 0.9);
-	pine(-6.4, 12.4, 0.8);
-	willow(-3.0, sEdge(-3.0) + 0.7);
-	willow(8.0, nEdge(8.0) - 0.6);
-	for (const [x, z] of [
-		[13.4, -7.3],
-		[13.85, -7.3],
-		[13.62, -6.9],
-	]) {
-		add(stat, cylG(0.2, 0.2, 0.42, 10), M.white, x, 0.21, z);
-		add(stat, cylG(0.205, 0.205, 0.06, 10), M.dark, x, 0.3, z);
+	function cherry(x, z, s = 1) {
+		const g = new THREE.Group();
+		g.position.set(x, 0, z);
+		g.scale.setScalar(s);
+		g.rotation.y = rand(-0.4, 0.4);
+		stat.add(g);
+		add(g, cylG(0.14, 0.26, 1.2, 7), M.woodD, 0, 0.6, 0);
+		for (const [a, t] of [
+			[0.4, 0.75],
+			[2.5, 0.8],
+			[4.4, 0.7],
+		]) {
+			const m = add(
+				g,
+				cylG(0.06, 0.12, 1.2, 5),
+				M.woodD,
+				Math.cos(a) * 0.36,
+				1.45,
+				Math.sin(a) * 0.36,
+			);
+			m.rotation.set(Math.sin(a) * t, 0, -Math.cos(a) * t);
+		}
+		for (let i = 0; i < 17; i++) {
+			const a = i * 2.4,
+				r = Math.sqrt(i / 17) * 1.5;
+			add(
+				g,
+				new THREE.IcosahedronGeometry(rand(0.42, 0.66), 1),
+				i % 3 ? M.cherry : M.cherry2,
+				Math.cos(a) * r,
+				2.35 - r * r * 0.22 + rand(-0.12, 0.12),
+				Math.sin(a) * r,
+			).scale.y = 0.72;
+		}
 	}
+	map.benches.forEach(({ at: p, face }) =>
+		bench(X(p[0]), Z(p[1]), face === 1 ? 0 : Math.PI),
+	);
+	for (const { kind, at: p, scale } of map.trees) {
+		const x = X(p[0]),
+			z = Z(p[1]);
+		if (kind === "cherry") {
+			cherry(x, z, scale);
+			pool(x, z, 2.2, 0.28);
+		} else if (kind === "maple") maple(x, z, scale);
+		else if (kind === "pine") pine(x, z, scale);
+		else if (kind === "willow") willow(x, z);
+		else maple(x, z, scale, [M.green, M.leafy]);
+	}
+	// low bushes where the grass would look bare
+	for (let i = 0, n = 0; i < 1500 && n < 130; i++) {
+		const x = rand(0.6, 48.4),
+			y = rand(0.6, 44.4);
+		if (
+			layout.inWater(x, y) ||
+			layout.onDock(x, y) ||
+			layout.heightAt(x, y) > 0
+		)
+			continue;
+		const q = layout.nodes[layout.nearest(x, y)];
+		if (Math.hypot(q.x - x, q.y - y) < 1.9) continue;
+		if (
+			map.houses.some(
+				(h) =>
+					Math.abs(h.at[0] - x) < 2.2 && Math.abs(h.at[1] - y) < 2.2,
+			)
+		)
+			continue;
+		if (
+			map.landmarks.some(
+				(l) => Math.hypot(l.at[0] - x, l.at[1] - y) < 4.2,
+			)
+		)
+			continue;
+		if (
+			[...map.gardens, ...map.bamboo].some(
+				([a, b, c, d]) =>
+					x > a - 0.3 && x < c + 0.3 && y > b - 0.3 && y < d + 0.3,
+			)
+		)
+			continue;
+		if (map.stalls.some((s) => Math.hypot(s.at[0] - x, s.at[1] - y) < 1.9))
+			continue;
+		n++;
+		add(
+			stat,
+			new THREE.IcosahedronGeometry(rand(0.2, 0.42), 0),
+			pick([M.green, M.leafy, M.pine]),
+			X(x),
+			0.16,
+			Z(y),
+		).rotation.y = rand(0, 3);
+	}
+	// dark forest behind the back edges
+	for (let i = 0; i < 150; i++) {
+		const back = i < 85,
+			x = back ? rand(0.4, 48.6) : rand(0.25, 0.8),
+			y = back ? rand(0.2, 1.1) : rand(0.4, 44);
+		if (back && x > 37.8 && x < 41.4) continue;
+		if (!back && y > 33.8 && y < 37.8) continue;
+		if (back && Math.abs(x - 22.6) < 5) continue;
+		const s = rand(0.9, 1.5);
+		for (const [h, r] of [
+			[0.8, 0.5],
+			[1.5, 0.42],
+			[2.2, 0.28],
+		])
+			add(
+				stat,
+				new THREE.ConeGeometry(r * s, 1.2 * s, 6),
+				M.forest,
+				X(x),
+				h * s,
+				Z(y),
+			);
+	}
+	// washing lines and a shogi table
+	for (const { kind, at: p } of map.props) {
+		const o = at(p);
+		if (kind === "laundry") {
+			for (const s of [-0.85, 0.85])
+				add(
+					stat,
+					cylG(0.03, 0.04, 1.3, 6),
+					M.woodD,
+					o.x + s,
+					0.65,
+					o.z,
+				);
+			add(stat, boxG(1.7, 0.02, 0.02), M.woodL, o.x, 1.24, o.z);
+			[0xd8d2c2, 0x4a6f9c, 0xb8483a, 0xd8d2c2].forEach((c, i) =>
+				add(
+					stat,
+					boxG(0.3, i % 2 ? 0.5 : 0.62, 0.02),
+					std(c),
+					o.x - 0.6 + i * 0.4,
+					i % 2 ? 0.97 : 0.91,
+					o.z,
+				),
+			);
+		} else if (kind === "shogi") {
+			add(stat, boxG(0.5, 0.28, 0.5), M.woodL, o.x, 0.14, o.z);
+			for (let i = 0; i < 9; i++)
+				add(
+					stat,
+					boxG(0.05, 0.03, 0.06),
+					M.white,
+					o.x - 0.16 + (i % 3) * 0.16,
+					0.3,
+					o.z - 0.16 + ((i / 3) | 0) * 0.16,
+				);
+		}
+	}
+	// vegetable gardens
+	for (const [x0, y0, x1, y1] of map.gardens) {
+		for (let y = y0 + 0.4; y < y1 - 0.2; y += 0.55) {
+			add(
+				stat,
+				boxG(x1 - x0 - 0.5, 0.12, 0.26),
+				M.soil,
+				X((x0 + x1) / 2),
+				0.05,
+				Z(y),
+			);
+			for (let x = x0 + 0.45; x < x1 - 0.3; x += 0.42)
+				add(
+					stat,
+					new THREE.IcosahedronGeometry(rand(0.1, 0.17), 0),
+					pick([M.leafy, M.green, M.crop]),
+					X(x),
+					0.2,
+					Z(y),
+				);
+		}
+		for (const [a, b, c, d] of [
+			[x0, y0, x1, y0],
+			[x0, y1, x1, y1],
+			[x0, y0, x0, y1],
+			[x1, y0, x1, y1],
+		]) {
+			const p = at([a, b], 0.34),
+				q = at([c, d], 0.34),
+				n = Math.round(p.distanceTo(q) / 0.8);
+			beam(stat, p, q, 0.05, M.wood);
+			for (let i = 0; i <= n; i++) {
+				const m = p.clone().lerp(q, i / n);
+				add(stat, boxG(0.07, 0.44, 0.07), M.woodD, m.x, 0.22, m.z);
+			}
+		}
+	}
+	// stone kerb along the two front edges
+	add(stat, boxG(44, 0.22, 0.28), M.stoneD, X(22), 0.1, MZ1 - 0.14);
+	add(stat, boxG(0.28, 0.22, 16), M.stoneD, MX1 - 0.14, 0.1, Z(8.1));
 
 	// festival drum tower with lantern spokes, plus lamp posts along the south promenade
 	{
@@ -1527,19 +2945,17 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		for (let i = 0; i < 8; i++) {
 			const a = (i / 8) * Math.PI * 2 + Math.PI / 8,
 				top = poleTop(
-					PC.x + Math.cos(a) * 4.0,
-					PC.z + Math.sin(a) * 4.0,
+					PC.x + Math.cos(a) * 4.5,
+					PC.z + Math.sin(a) * 4.5,
 					2.5,
 				);
 			lanternString(V(PC.x, 2.45, PC.z), top, 6, 0.35, 0.8, 0.18);
 		}
 	}
-	for (const x of [-15.5, -11.0, -8.1, -5.1, 1.4, 5.8, 9.0, 12.0, 15.6]) {
-		const z = sEdge(x) + 0.35;
-		add(stat, cylG(0.045, 0.055, 1.7, 6), M.woodD, x, 0.85, z);
-		add(stat, boxG(0.3, 0.04, 0.04), M.woodD, x - 0.12, 1.68, z);
-		addLamp(V(x - 0.26, 1.5, z), undefined, 0.85, 0.4, { glow: 0.65 });
-	}
+	pool(PC.x, PC.z, 4.6, 0.85);
+	map.stalls.forEach((s) =>
+		pool(X(s.at[0]), Z(s.at[1] + s.face * 0.9), 2.2, 0.65),
+	);
 
 	// bamboo grove along the back
 	const bambooTemplates = [3.6, 4.4, 5.2, 6].map((h) => {
@@ -1572,20 +2988,45 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			leaves: mergeGeometries(leaves),
 		};
 	});
-	for (let i = 0; i < 95; i++) {
-		const x = MX0 + 0.3 + Math.random() * (LX - 0.6),
-			z = -12.55 + Math.random() * 1.5;
-		if (x > -16.2 && x < -13 && Math.random() < 0.7) continue;
-		const T = pick(bambooTemplates),
-			g = new THREE.Group();
-		g.position.set(x, 0, z);
-		g.scale.setScalar(0.85 + Math.random() * 0.3);
-		g.add(
-			new THREE.Mesh(T.stalk, M.bamboo),
-			new THREE.Mesh(T.leaves, M.leaf),
-		);
-		stat.add(g);
-	}
+	for (const [x0, y0, x1, y1] of map.bamboo)
+		for (let i = 0; i < Math.round((x1 - x0) * (y1 - y0) * 4.5); i++) {
+			const T = pick(bambooTemplates),
+				g = new THREE.Group();
+			g.position.set(X(rand(x0, x1)), 0, Z(rand(y0, y1)));
+			g.scale.setScalar(0.42 + Math.random() * 0.14);
+			g.add(
+				new THREE.Mesh(T.stalk, M.bamboo),
+				new THREE.Mesh(T.leaves, M.leaf),
+			);
+			stat.add(g);
+		}
+
+	// every pool of light is known now: paint them, tinted by the paving underneath
+	groundMat.emissiveMap = placeGround(
+		canvasTex((LX * PX) / 2, (LZ * PX) / 2, (g, w, h) => {
+			g.fillStyle = "#000";
+			g.fillRect(0, 0, w, h);
+			g.globalCompositeOperation = "lighter";
+			const k = PX / 2;
+			for (const [x, y, r, a] of pools) {
+				const gr = g.createRadialGradient(
+					x * k,
+					y * k,
+					0,
+					x * k,
+					y * k,
+					r * k,
+				);
+				gr.addColorStop(0, `rgba(255,176,92,${0.62 * a})`);
+				gr.addColorStop(0.45, `rgba(240,140,60,${0.24 * a})`);
+				gr.addColorStop(1, "rgba(200,90,30,0)");
+				g.fillStyle = gr;
+				g.fillRect((x - r) * k, (y - r) * k, r * 2 * k, r * 2 * k);
+			}
+			g.globalCompositeOperation = "multiply";
+			g.drawImage(groundTex.image, 0, 0, w, h);
+		}),
+	);
 
 	function bake(root) {
 		root.updateMatrixWorld(true);
@@ -1719,6 +3160,21 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	};
 	const roofGeo = prismRoof(2.55, 2.25, 0.78);
 	const M_INT = new THREE.MeshBasicMaterial({ color: 0x000000 });
+	const M_CLOSED = new THREE.MeshStandardMaterial({
+		roughness: 0.9,
+		map: canvasTex(160, 68, (g) => {
+			g.fillStyle = "#c9a56c";
+			g.fillRect(0, 0, 160, 68);
+			g.strokeStyle = "#4a3220";
+			g.lineWidth = 6;
+			g.strokeRect(3, 3, 154, 62);
+			g.fillStyle = "#3a2416";
+			g.font = 'bold 30px "Cascadia Code", ui-monospace, monospace';
+			g.textAlign = "center";
+			g.textBaseline = "middle";
+			g.fillText("CLOSED", 80, 36);
+		}),
+	});
 	const dashTex = canvasTex(128, 96, (g) => {
 		g.strokeStyle = "#fff";
 		g.lineWidth = 5;
@@ -1955,7 +3411,18 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		badge.scale.setScalar(0);
 		badge.position.set(0.42, iconY + 0.26, 0);
 		g.add(badge);
-		return { g, lampAt, nMat, vendor, iconS, badge, hit, iconY };
+		const sign = new THREE.Mesh(
+			new THREE.PlaneGeometry(0.62, 0.26),
+			M_CLOSED,
+		);
+		sign.position.set(
+			0,
+			kind === "cart" ? 0.62 : 1.0,
+			kind === "stall" ? 0.74 : kind === "cart" ? 0.45 : 0.86,
+		);
+		sign.visible = false;
+		g.add(sign);
+		return { g, lampAt, nMat, vendor, iconS, badge, hit, iconY, sign };
 	}
 
 	const ringGeo = new THREE.RingGeometry(0.15, 0.21, 32, 1);
@@ -3106,7 +4573,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	const charMat = charMaterial(false),
 		faceMat = charMaterial(true);
-	const CHAR_MAX = 90,
+	const CHAR_MAX = 200,
 		PARTS = [];
 	function partMesh(geo, mat = charMat, max = CHAR_MAX) {
 		const g = geo.clone(),
@@ -3448,6 +4915,92 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				.put(CYL(0.046, 0.046, 0.006, 12), 0x86a33f, [0, 0.056, 0.05])
 				.geo(),
 		),
+		broom: partMesh(
+			kit()
+				.put(
+					CYL(0.014, 0.014, 0.72, 5),
+					0xb08a5a,
+					[0, 0.1, 0.06],
+					[-0.16, 0, 0],
+				)
+				.put(
+					CONE(0.085, 0.24, 8),
+					0xcaa35c,
+					[0, -0.3, 0.12],
+					[-0.16, 0, 0],
+				)
+				.geo(),
+			charMat,
+			40,
+		),
+		hoe: partMesh(
+			kit()
+				.put(
+					CYL(0.014, 0.014, 0.7, 5),
+					0x8a6a44,
+					[0, 0.12, 0.1],
+					[0.5, 0, 0],
+				)
+				.put(
+					BOX(0.16, 0.025, 0.12),
+					0x6a6e76,
+					[0, 0.42, 0.3],
+					[0.5, 0, 0],
+				)
+				.geo(),
+			charMat,
+			20,
+		),
+		rod: partMesh(
+			kit()
+				.aim(
+					CYL(0.006, 0.014, 1.25, 5),
+					0x9a7a3c,
+					[0, 0.38, 0.5],
+					[0, 0.6, 0.8],
+				)
+				.put(CYL(0.003, 0.003, 1.35, 3), 0xd8e4ea, [0, 0.2, 1.0])
+				.put(SPH(0.035, 8, 6), 0xd8322a, [0, -0.46, 1.0], Z3, 1, 0.4)
+				.geo(),
+			charMat,
+			16,
+		),
+		flute: partMesh(
+			kit()
+				.put(
+					CYL(0.016, 0.016, 0.42, 6),
+					0xc9a26d,
+					[-0.1, 0.06, 0.08],
+					[0, 0, HALF],
+				)
+				.geo(),
+			charMat,
+			16,
+		),
+		spark: partMesh(
+			kit()
+				.put(
+					CYL(0.006, 0.006, 0.3, 4),
+					0xd8322a,
+					[0, 0.02, 0.14],
+					[1, 0, 0],
+				)
+				.put(SPH(0.035, 8, 6), 0xffd080, [0, -0.06, 0.27], Z3, 1, 2)
+				.geo(),
+			charMat,
+			16,
+		),
+		crate: partMesh(
+			kit()
+				.put(BOX(0.36, 0.24, 0.28), 0xa8804e, [-0.16, 0.1, 0.16])
+				.put(BOX(0.37, 0.03, 0.29), 0x6a4a2e, [-0.16, 0.16, 0.16])
+				.put(SPH(0.06, 8, 6), 0xd8552a, [-0.24, 0.24, 0.16])
+				.put(SPH(0.06, 8, 6), 0x7aa040, [-0.1, 0.24, 0.12])
+				.put(SPH(0.06, 8, 6), 0xe0a030, [-0.14, 0.24, 0.22])
+				.geo(),
+			charMat,
+			40,
+		),
 		stick: partMesh(
 			kit()
 				.aim(
@@ -3489,6 +5042,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		candy: "cotton candy",
 		dance: "a dance",
 		release: "a river lantern",
+		stroll: "a stroll",
+		act: "some fun",
+		deliver: "to help out",
 	};
 	const PROP_NAME = {
 		tea: "a cup of tea",
@@ -3497,6 +5053,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		taiyaki: "a taiyaki",
 		fishbag: "a goldfish",
 		candy: "cotton candy",
+		crate: "a crate of supplies",
+		broom: "a broom",
+		hoe: "a hoe",
+		rod: "a fishing rod",
+		flute: "a bamboo flute",
+		spark: "a sparkler",
 	};
 
 	// ---- characters ----
@@ -3699,6 +5261,132 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			EXF = 1;
 		}
 	}
+	function actPose(C, t, dt) {
+		const P = PO,
+			k = C.actT || 0;
+		idlePose(C, t, dt);
+		P.hy *= 0.3;
+		switch (C.act.pose) {
+			case "sweep": {
+				const s = Math.sin(k * 4.4);
+				P.aLx = P.aRx = -0.85 + s * 0.35;
+				P.aLz = 0.15;
+				P.aRz = -0.1;
+				P.sw = s * 0.07;
+				P.hp = 0.16;
+				break;
+			}
+			case "dig": {
+				const s = Math.max(0, Math.sin(k * 3.2));
+				P.aLx = P.aRx = -0.7 - s * 1.5;
+				P.ln = 0.22 - s * 0.2;
+				P.hp = 0.15;
+				break;
+			}
+			case "fish":
+				P.aRx = -1.1 + (C.happyT > 0 ? -0.5 : Math.sin(k * 1.3) * 0.05);
+				P.aLx = -0.8;
+				break;
+			case "pray": {
+				// two bows, two claps, then a quiet wish
+				const b =
+						k < 3
+							? Math.abs(Math.sin((k / 3) * Math.PI * 2))
+							: k > 7
+								? 0.6
+								: 0,
+					c =
+						k > 3 && k < 4.2
+							? Math.abs(Math.sin((k - 3) * 5.2))
+							: 0;
+				P.ln = b * 0.5;
+				P.hp = b * 0.3 + (k > 4 ? 0.18 : 0);
+				P.aLx = P.aRx = k > 3 ? -1.35 : -0.2;
+				P.aLz = 0.32 - c * 0.5;
+				P.aRz = -0.32 + c * 0.5;
+				if (k > 4) EXF = 1;
+				break;
+			}
+			case "taichi": {
+				const s = T * 0.9;
+				P.aLz = -1.35 + Math.sin(s) * 0.75;
+				P.aRz = 1.35 + Math.sin(s) * 0.75;
+				P.aLx = P.aRx = Math.cos(s) * 0.5 - 0.3;
+				P.sw = Math.sin(s) * 0.1;
+				P.sy = 0.95 + Math.cos(s * 2) * 0.03;
+				P.hy = Math.sin(s) * 0.4;
+				break;
+			}
+			case "juggle": {
+				const s = Math.sin(k * 10.6);
+				P.aLx = -1.15 + s * 0.35;
+				P.aRx = -1.15 - s * 0.35;
+				P.hp = -0.22;
+				P.by += Math.abs(s) * 0.02;
+				EXF = 2;
+				break;
+			}
+			case "play":
+				P.aRx = -1.6;
+				P.aLx = -1.5;
+				P.aLz = 0.35;
+				P.aRz = -0.1;
+				P.sw = Math.sin(k * 2.4) * 0.1;
+				P.hr = Math.sin(k * 2.4) * 0.12;
+				EXF = 1;
+				break;
+			case "spark":
+				sitPose(C, t, dt, 0);
+				P.aRx = -1.1;
+				EXF = 2;
+				break;
+			case "sit":
+				sitPose(C, t, dt, 0);
+				break;
+			case "hang": {
+				const s = Math.sin(k * 2);
+				P.aLz = -2.5 + s * 0.2;
+				P.aRz = 2.5 + s * 0.2;
+				P.hp = -0.2;
+				break;
+			}
+			case "feed":
+				P.aRx = -0.9 - Math.max(0, Math.sin(k * 3)) * 0.8;
+				P.hp = 0.2;
+				break;
+			case "chase":
+				gaitPose(C, t);
+				P.ln += 0.12;
+				P.aLx -= 0.6;
+				P.aRx -= 0.6;
+				EXF = 2;
+				break;
+			case "kite":
+				P.aRz = 2.2 + Math.sin(k * 1.6) * 0.15;
+				P.aRx = -0.4;
+				P.hp = -0.3;
+				EXF = 2;
+				break;
+			case "warm":
+				P.aLx = P.aRx = -1.05 + Math.sin(k * 2.2) * 0.1;
+				P.hp = 0.12;
+				EXF = 2;
+				break;
+			case "pat": {
+				const s = Math.sin(k * 7);
+				P.aLx = -1.25 + s * 0.3;
+				P.aRx = -1.25 - s * 0.3;
+				P.hp = 0.1;
+				EXF = 2;
+				break;
+			}
+			case "throw":
+				P.aRx = C.fxT > 0.35 ? -0.4 : -2.9 + C.fxT * 2;
+				P.by += C.fxT < 0.2 ? 0.05 : 0;
+				EXF = 2;
+				break;
+		}
+	}
 	function wavePose(C) {
 		PO.aRz = 2.5 + Math.sin(T * 11) * 0.32;
 		PO.aRx = -0.2;
@@ -3743,6 +5431,14 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				P.hp = 0.2;
 				P.hy = 0;
 				P.by = Math.abs(k) * 0.015;
+			} else if (NF < 0.3 && Math.sin(t * 0.35) > -0.2) {
+				// closed: wiping down the counter and prepping for tonight
+				const k = Math.sin(t * 5);
+				P.aRx = -1.15;
+				P.aRz = 0.1 + k * 0.45;
+				P.aLx = -0.5;
+				P.hp = 0.24;
+				P.hy = k * 0.12;
 			} else if ((C.waveT -= dt) < 0) {
 				wavePose(C);
 				if (C.waveT < -1.5) C.waveT = rand(5, 11);
@@ -3771,6 +5467,21 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}
 		} else if (kind === "ferry") {
 			idlePose(C, t, dt);
+		} else if (kind === "bearer") {
+			gaitPose(C, t);
+			if (C.carry) {
+				// inner arm up on the shrine's pole
+				if (C.carry < 0) {
+					P.aRz = 1.9;
+					P.aRx = -0.5;
+				} else {
+					P.aLz = -1.9;
+					P.aLx = -0.5;
+				}
+			}
+			EXF = 2;
+		} else if (st === "act") {
+			actPose(C, t, dt);
 		} else if (C.moving) gaitPose(C, t);
 		else if (st === "dance") dancePose(C);
 		else if (st === "rest" || st === "ride")
@@ -4017,54 +5728,47 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			0,
 			s.plot.front.z + s.plot.face * 0.64 * i,
 		);
-	const buildCost = () => 26 + stalls.length * 9;
+	const buildCost = () => 26 + Math.max(0, stalls.length - 5) * 9;
 	const upCost = (s) => 35 * s.level;
 	const DANCE_R = 2.25;
 	const restSpots = [
-		...[4.1, 4.7].map((x) => ({
-			p: V(x, 0, nEdge(4.4) - 0.55),
-			seat: 0.3,
-			yaw: 0,
-		})),
-		...[8.9, 9.5].map((x) => ({
-			p: V(x, 0, nEdge(9.2) - 0.55),
-			seat: 0.3,
-			yaw: 0,
-		})),
-		...[-4.5, -3.9].map((x) => ({
-			p: V(x, 0, sEdge(-4.2) + 0.5),
-			seat: 0.3,
-			yaw: Math.PI,
-		})),
-		...[7.3, 7.9].map((x) => ({
-			p: V(x, 0, sEdge(7.6) + 0.5),
-			seat: 0.3,
-			yaw: Math.PI,
-		})),
-		{ p: V(PIER_X - 0.2, 0, nEdge(PIER_X) + 1.0), seat: 0, yaw: 0 },
-		...[0, 1, 2, 3, 4].map((i) => {
-			const a = Math.PI * (0.15 + i * 0.175),
-				x = PC.x + Math.cos(a) * 3.5,
-				z = PC.z + Math.sin(a) * 3.5;
+		...map.benches.flatMap(({ at: p, face }) =>
+			[-0.3, 0.3].map((d) => ({
+				p: V(X(p[0]) + d, 0, Z(p[1])),
+				seat: 0.3,
+				yaw: face === 1 ? 0 : Math.PI,
+			})),
+		),
+		{ p: V(X(12.75), 0, Z(23.75)), seat: 0, yaw: 0.6 }, // inside the teahouse
+		...Array.from({ length: 12 }, (_, i) => {
+			// the audience around the dance floor
+			const a = (i / 12) * Math.PI * 2 + 0.2,
+				x = PC.x + Math.cos(a) * 3.4,
+				z = PC.z + Math.sin(a) * 3.4;
 			return {
 				p: V(x, 0, z),
 				seat: 0,
 				yaw: Math.atan2(PC.x - x, PC.z - z),
 			};
 		}),
+		...Array.from({ length: 6 }, (_, i) => {
+			// looking up at the lantern tower
+			const a = (i / 6) * Math.PI * 2 + 0.5,
+				x = PLAZA.x + Math.cos(a) * 3.2,
+				z = PLAZA.z + Math.sin(a) * 3.2;
+			return {
+				p: V(x, 0, z),
+				seat: 0,
+				yaw: Math.atan2(PLAZA.x - x, PLAZA.z - z),
+			};
+		}),
 	].map((r) => ({ ...r, taken: null }));
-	const releaseSpots = [
-		...[-13.2, -12.4, -11.6].map((x) => ({
-			p: V(x, 0, sEdge(x) + 0.25),
-			w: V(x, -0.47, sEdge(x) - 0.9),
-			yaw: Math.PI,
-		})),
-		...[0.4, 1.2, 9.8, 10.6].map((x) => ({
-			p: V(x, 0, nEdge(x) - 0.3),
-			w: V(x, -0.47, nEdge(x) + 0.9),
-			yaw: 0,
-		})),
-	].map((r) => ({ ...r, taken: null }));
+	const releaseSpots = map.lanternSpots.map(({ stand, water: w }) => ({
+		p: at(stand),
+		w: at(w, -0.47),
+		yaw: Math.atan2(w[0] - stand[0], w[1] - stand[1]),
+		taken: null,
+	}));
 
 	const hudEl = {
 		clock: $("clock"),
@@ -4154,7 +5858,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}
 		}
 	}
+	let skipping = false; // true while ?ff= replays time: no DOM effects
 	function flyCoins(from, n) {
+		if (skipping) return;
 		const p = toScreen(from),
 			r = hudEl.coin.getBoundingClientRect(),
 			tx = r.left + r.width / 2,
@@ -4198,74 +5904,41 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		return a;
 	}
 
-	// paths: street on the north bank, promenade on the south bank, the arched bridge between
-	const bankOf = (v) => (v.z < zc(v.x) ? "N" : "S");
-	const BRIDGE_N = V(BX, 0, 0.2),
-		BRIDGE_S = V(BX, 0, 5.5),
-		bridgePts = [];
-	for (let z = BZ0 - 0.25; z <= BZ1 + 0.25 + 1e-6; z += 0.3)
-		bridgePts.push(V(BX, archY(z) + 0.08, z));
-	function legN(from, to) {
-		const lane = STREET_Z + rand(-0.5, 0.5),
-			out = [];
-		if (Math.abs(from.z - lane) > 0.6) out.push(V(from.x, 0, lane));
-		out.push(V(to.x, 0, lane), to.clone());
-		return out;
-	}
-	function legS(from, to) {
-		const out = [],
-			off = rand(-0.3, 0.3),
-			dir = Math.sign(to.x - from.x);
-		if (Math.abs(from.z - promZ(from.x)) > 0.5)
-			out.push(V(from.x, 0, promZ(from.x) + off));
-		for (let x = from.x + dir * 1.2; dir * (to.x - x) > 0.6; x += dir * 1.2)
-			out.push(V(x, 0, promZ(x) + off));
-		if (Math.abs(to.z - promZ(to.x)) > 0.5)
-			out.push(V(to.x, 0, promZ(to.x) + off));
-		out.push(to.clone());
-		return out;
-	}
-	function arcOut(v) {
-		const a0 = Math.atan2(v.z - PC.z, v.x - PC.x),
-			a1 = -Math.PI / 2 + (Math.cos(a0) >= 0 ? 0.55 : -0.55),
-			d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)),
-			pts = [];
-		for (let k = 1; k <= 4; k++) {
-			const a = a0 + (d * k) / 4;
-			pts.push(V(PC.x + Math.cos(a) * 3.3, 0, PC.z + Math.sin(a) * 3.3));
-		}
-		return pts;
-	}
+	// paths: the walking network of map.json (roads, paths, rings, bridges, stairs)
 	function planPath(from, to, lat = 0) {
-		const inP = (v) => Math.hypot(v.x - PC.x, v.z - PC.z) < 3.7;
-		let pre = [],
-			post = [to.clone()],
-			dest = to;
-		if (inP(from)) {
-			pre = arcOut(from);
-			from = pre[pre.length - 1];
-		}
-		if (inP(to)) {
-			const a = arcOut(to).reverse();
-			dest = a[0];
-			post = [...a, to.clone()];
-		}
-		const bp = bridgePts.map((p) => V(p.x + lat, p.y, p.z)),
-			a = bankOf(from),
-			b = bankOf(dest);
-		let mid;
-		if (a === b) mid = a === "N" ? legN(from, dest) : legS(from, dest);
-		else if (a === "N")
-			mid = [...legN(from, BRIDGE_N), ...bp, ...legS(BRIDGE_S, dest)];
-		else
-			mid = [
-				...legS(from, BRIDGE_S),
-				...bp.reverse(),
-				...legN(BRIDGE_N, dest),
-			];
-		mid.pop();
-		return [...pre, ...mid, ...post];
+		const r =
+				layout.route(
+					[from.x + CX, from.z + CZ],
+					[to.x + CX, to.z + CZ],
+				) || [],
+			pts = r.map(([x, y, h]) => V(X(x), h, Z(y)));
+		// keep to one side of the street, so spirits don't walk in single file
+		const c = pts.map((p) => p.clone());
+		pts.forEach((p, i) => {
+			const a = c[Math.max(0, i - 1)],
+				b = c[Math.min(c.length - 1, i + 1)],
+				l = Math.hypot(b.x - a.x, b.z - a.z);
+			if (l < 1e-3) return;
+			p.x += ((b.z - a.z) / l) * lat;
+			p.z -= ((b.x - a.x) / l) * lat;
+		});
+		const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+		while (pts.length > 1 && d(from, pts[1]) <= d(pts[0], pts[1]))
+			pts.shift();
+		while (
+			pts.length > 1 &&
+			d(to, pts[pts.length - 2]) <=
+				d(pts[pts.length - 1], pts[pts.length - 2])
+		)
+			pts.pop();
+		return [...pts, to.clone()];
 	}
+	// quiet streets to wander to
+	const scenic = layout.nodes.filter((n) => n.h === 0 && n.to.length <= 3);
+	const strollSpot = () => {
+		const n = pick(scenic);
+		return V(X(n.x), 0, Z(n.y));
+	};
 
 	function createStall(plot, type, animate = true) {
 		const parts = buildShop(type, plot);
@@ -4387,6 +6060,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		s.badge.scale.setScalar(lerp(s.badge.scale.x, bs, Math.min(1, dt * 8)));
 		s.badge.position.y = s.iconY + 0.3 + bobY;
 		s.nMat.emissiveIntensity = 0.22 * NF + hv * 2;
+		s.sign.visible = cycT > NIGHT_END + 6 && cycT < CYCLE - 6;
 	}
 	function finishSale(s) {
 		const S = s.busy,
@@ -4418,7 +6092,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- spirits, ferry, river lanterns, drum ----------
-	const SG = glowPoints(100, T_SOFT);
+	const SG = glowPoints(150, T_SOFT);
 	const SH = new THREE.InstancedMesh(
 		new THREE.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2),
 		new THREE.MeshBasicMaterial({
@@ -4426,7 +6100,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			transparent: true,
 			depthWrite: false,
 		}),
-		100,
+		150,
 	);
 	SH.count = 0;
 	SH.frustumCulled = false;
@@ -4435,7 +6109,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		GLOW_WARM = new THREE.Color(1, 0.62, 0.25);
 	let beatT = 0,
 		beatPh = 0;
-	const BEAT = 0.6;
+	const BEAT = 0.6,
+		MAX_SPIRITS = innerWidth < 700 ? 40 : 88;
 
 	function showBubble(S, name, dur = 2.5, op = 1) {
 		if (!S.bubble) {
@@ -4459,6 +6134,900 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.path = planPath(S.root.position, target, S.lat);
 		S.state = "walk";
 	}
+	// ---------- seasons: colours, snow, falling petals/leaves/snow and seasonal props ----------
+	const DAYS_PER_SEASON = 3;
+	const SEASONS = [
+		{
+			name: "spring",
+			icon: "❀",
+			tint: 0xf2ffd8,
+			snow: 0,
+			water: 0x24575a,
+			fire: 0.45,
+			fall: {
+				a: 0xffb7d5,
+				b: 0xffe3ee,
+				size: 0.85,
+				vy: 0.5,
+				sway: 1,
+				op: 0.85,
+				n: 0.6,
+			},
+			note: "spring · the cherries are in <s>bloom</s>",
+		},
+		{
+			name: "summer",
+			icon: "☀",
+			tint: 0xd2f2b0,
+			snow: 0,
+			water: 0x1f6168,
+			fire: 1,
+			fall: null,
+			note: "summer · fireflies and <s>firework nights</s>",
+		},
+		{
+			name: "autumn",
+			icon: "♦",
+			tint: 0xffd79a,
+			snow: 0,
+			water: 0x2a5052,
+			fire: 0.15,
+			fall: {
+				a: 0xe0662a,
+				b: 0xe8b040,
+				size: 1.05,
+				vy: 0.7,
+				sway: 1.5,
+				op: 0.95,
+				n: 0.42,
+			},
+			note: "autumn · the maples turn <s>red</s>",
+		},
+		{
+			name: "winter",
+			icon: "❄",
+			tint: 0xffffff,
+			snow: 1,
+			water: 0x3a6474,
+			fire: 0,
+			fall: {
+				a: 0xffffff,
+				b: 0xdfeaff,
+				size: 0.72,
+				vy: 1.0,
+				sway: 0.5,
+				op: 0.95,
+				n: 1,
+			},
+			note: "winter · first <s>snow</s> over the city",
+		},
+	];
+	// foliage per season: spring, summer, autumn, winter
+	const FOLIAGE = [
+		[M.cherry, 0xe58fb8, 0x4f7f3c, 0xcf7a34, 0xc9d5e6],
+		[M.cherry2, 0xf4b4d0, 0x639245, 0xdb9a45, 0xe2eaf6],
+		[M.maple, 0x7fa044, 0x47763a, 0xc23f16, 0x8d8580],
+		[M.maple2, 0x93b04e, 0x568742, 0xe07a24, 0xb4b6bd],
+		[M.green, 0x5f8a3a, 0x3f7234, 0x9c7a2c, 0x66705e],
+		[M.leafy, 0x7a9c40, 0x55863a, 0xb9902f, 0x7c8474],
+		[M.willow, 0x7a9c48, 0x4c7a3c, 0xb39a3a, 0x8a9088],
+		[M.leaf, 0x55783a, 0x3f6a30, 0x64703a, 0x62745c],
+		[M.grass, 0x4a5c2c, 0x3d5c2c, 0x6a5a2a, 0x4a4c3c],
+		[M.crop, 0x9ab048, 0x5f8a34, 0xc98a2a, 0x7c8070],
+		[M.lily, 0x5f8a40, 0x4f8a3c, 0x7a7a38, 0x9fb4b8],
+		[M.rice, 0x86a050, 0x86a050, 0xc9a23c, 0xb0aa98],
+	].map(([m, ...c]) => ({ m, c: c.map((h) => new THREE.Color(h)) }));
+	const blossom = SEASONS.map((_, i) => [0.32, 0.02, 0.06, 0.05][i]);
+	const tints = SEASONS.map((s) => new THREE.Color(s.tint)),
+		waters = SEASONS.map((s) => new THREE.Color(s.water));
+	const season = { i: 0, snow: 0, fire: 1, fallOp: 0, days: 0 };
+
+	const FALL_N = innerWidth < 700 ? 350 : 900,
+		fPos = new Float32Array(FALL_N * 3),
+		fCol = new Float32Array(FALL_N * 3),
+		fSeed = Float32Array.from(
+			{ length: FALL_N * 2 },
+			() => Math.random() * 9,
+		);
+	for (let i = 0; i < FALL_N; i++)
+		fPos.set([rand(MX0, MX1), rand(0, 13), rand(MZ0, MZ1)], i * 3);
+	const fGeo = new THREE.BufferGeometry();
+	fGeo.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+	fGeo.setAttribute("color", new THREE.BufferAttribute(fCol, 3));
+	const falling = new THREE.Points(
+		fGeo,
+		new THREE.PointsMaterial({
+			map: T_FLAKE,
+			vertexColors: true,
+			transparent: true,
+			depthWrite: false,
+			size: 0.8,
+			opacity: 0,
+		}),
+	);
+	falling.frustumCulled = false;
+	scene.add(falling);
+	let fallOf = null;
+	function setFall(f) {
+		fallOf = f;
+		if (!f) return;
+		const a = new THREE.Color(f.a),
+			b = new THREE.Color(f.b);
+		for (let i = 0; i < FALL_N; i++)
+			tmpC.lerpColors(a, b, Math.random()).toArray(fCol, i * 3);
+		fGeo.attributes.color.needsUpdate = true;
+		fGeo.setDrawRange(0, Math.round(FALL_N * f.n));
+		falling.material.size = f.size;
+	}
+
+	// props that only stand in one season
+	const seasonal = SEASONS.map(() => {
+		const g = new THREE.Group();
+		scene.add(g);
+		return g;
+	});
+	{
+		const mat = (c) => std(c, { side: THREE.DoubleSide });
+		const cloth = [
+			mat(0xc23a2c),
+			mat(0x3a5f9a),
+			mat(0x8a4a86),
+			mat(0xd09a35),
+		];
+		const carpCols = [0x2a2c34, 0xc8342a, 0x3a6fb0].map(mat);
+		map.lawns.forEach(({ at: p, radius: r }, i) => {
+			const o = at(p);
+			// spring: picnic under the blossom
+			let g = new THREE.Group();
+			g.position.copy(o);
+			add(g, boxG(r * 1.5, 0.03, r * 1.2), cloth[i % 4], 0, 0.03, 0);
+			add(g, boxG(0.34, 0.14, 0.34), M.dark, 0, 0.1, -0.1);
+			add(g, boxG(0.3, 0.05, 0.3), M.redW, 0, 0.19, -0.1);
+			add(g, cylG(0.06, 0.06, 0.2, 8), M.white, 0.3, 0.14, -0.2);
+			seasonal[0].add(g);
+			// summer: parasol and watermelon
+			g = new THREE.Group();
+			g.position.copy(o);
+			add(g, cylG(0.03, 0.03, 1.5, 6), M.woodD, 0, 0.75, -0.25);
+			add(
+				g,
+				new THREE.ConeGeometry(1.0, 0.36, 14),
+				cloth[(i + 1) % 4],
+				0,
+				1.6,
+				-0.25,
+			);
+			add(g, boxG(r * 1.3, 0.03, r), cloth[(i + 3) % 4], 0, 0.03, 0);
+			add(
+				g,
+				new THREE.SphereGeometry(0.16, 12, 8),
+				M.pine,
+				0.08,
+				0.18,
+				0.05,
+			);
+			seasonal[1].add(g);
+			// autumn: a smoking pile of leaves, good for sweet potatoes
+			g = new THREE.Group();
+			g.position.copy(o);
+			for (let k = 0; k < 26; k++) {
+				const a = k * 2.4,
+					q = Math.sqrt(k / 26) * 0.55;
+				const m = add(
+					g,
+					new THREE.IcosahedronGeometry(rand(0.1, 0.17), 0),
+					k % 3 ? M.leafRed : M.leafGold,
+					Math.cos(a) * q,
+					0.28 - q * 0.36,
+					Math.sin(a) * q,
+				);
+				m.scale.y = 0.6;
+			}
+			seasonal[2].add(g);
+			smokes.push([o.clone().setY(0.35), 1.1, 2]);
+			// winter: snowman with a straw hat or a bucket
+			g = new THREE.Group();
+			g.position.copy(o);
+			g.rotation.y = 0.7;
+			add(g, new THREE.SphereGeometry(0.4, 14, 10), M.snow, 0, 0.34, 0);
+			add(g, new THREE.SphereGeometry(0.28, 14, 10), M.snow, 0, 0.88, 0);
+			for (const s of [-0.09, 0.09])
+				add(
+					g,
+					new THREE.SphereGeometry(0.03, 6, 5),
+					M.dark,
+					s,
+					0.94,
+					0.26,
+				);
+			add(
+				g,
+				new THREE.ConeGeometry(0.035, 0.16, 6),
+				M.fish,
+				0,
+				0.87,
+				0.33,
+			).rotation.x = HALF;
+			add(
+				g,
+				new THREE.TorusGeometry(0.24, 0.05, 6, 14),
+				M.red,
+				0,
+				0.68,
+				0,
+			).rotation.x = HALF;
+			i % 2
+				? add(
+						g,
+						new THREE.ConeGeometry(0.36, 0.2, 12),
+						M.straw,
+						0,
+						1.2,
+						0,
+					)
+				: add(g, cylG(0.2, 0.16, 0.22, 10), M.tub, 0, 1.22, 0);
+			seasonal[3].add(g);
+		});
+		// spring: carp streamers; autumn: rice racks on the same spots
+		for (const { kind, at: p } of map.props) {
+			const o = at(p);
+			if (kind === "carp") {
+				const g = new THREE.Group();
+				g.position.copy(o);
+				add(g, cylG(0.035, 0.05, 4.2, 6), M.woodL, 0, 2.1, 0);
+				add(
+					g,
+					new THREE.SphereGeometry(0.09, 8, 6),
+					M.gold,
+					0,
+					4.25,
+					0,
+				);
+				carpCols.forEach((m, k) => {
+					const c = new THREE.Group();
+					c.position.set(0.04, 3.85 - k * 0.55, 0);
+					c.userData.carp = k;
+					const b = add(
+						c,
+						new THREE.CylinderGeometry(
+							0.19 - k * 0.025,
+							0.11,
+							1.25 - k * 0.2,
+							10,
+							1,
+							true,
+						),
+						m,
+						0.68 - k * 0.1,
+						0,
+						0,
+					);
+					b.rotation.z = HALF;
+					add(
+						c,
+						new THREE.ConeGeometry(0.2, 0.3, 4),
+						m,
+						1.36 - k * 0.2,
+						0,
+						0,
+					).rotation.z = HALF;
+					for (const s of [-1, 1])
+						add(
+							c,
+							new THREE.SphereGeometry(0.05, 8, 6),
+							M.white,
+							0.2,
+							0.06,
+							s * 0.14,
+						);
+					g.add(c);
+				});
+				seasonal[0].add(g);
+				const a = new THREE.Group();
+				a.position.copy(o);
+				add(a, boxG(1.5, 0.06, 0.06), M.woodL, 0, 0.9, 0);
+				for (const s of [-0.7, 0.7])
+					add(a, boxG(0.06, 0.95, 0.06), M.woodD, s, 0.46, 0);
+				for (let k = 0; k < 8; k++)
+					add(
+						a,
+						new THREE.ConeGeometry(0.13, 0.62, 6),
+						M.rice,
+						-0.6 + k * 0.17,
+						0.64,
+						0,
+					);
+				seasonal[2].add(a);
+			}
+		}
+		for (const s of seasonal) s.traverse((m) => (m.frustumCulled = true));
+	}
+	const carps = [];
+	seasonal[0].traverse((o) => o.userData.carp !== undefined && carps.push(o));
+
+	const groundTint = tints[0].clone();
+	SNOW.tint.value = groundTint;
+	function seasonStep(dt) {
+		const S = SEASONS[season.i],
+			k = dt === Infinity ? 1 : 1 - Math.exp(-dt * 0.45);
+		for (const f of FOLIAGE) f.m.color.lerp(f.c[season.i], k);
+		for (const m of [M.cherry, M.cherry2])
+			m.emissiveIntensity = lerp(
+				m.emissiveIntensity,
+				blossom[season.i],
+				k,
+			);
+		groundTint.lerp(tints[season.i], k);
+		water.material.color.lerp(waters[season.i], k);
+		season.snow = SNOW.amount.value = lerp(season.snow, S.snow, k);
+		season.fire = lerp(season.fire, S.fire, k);
+		// falling things fade out before the next kind starts
+		const want = fallOf === S.fall && S.fall ? S.fall.op : 0;
+		season.fallOp =
+			dt === Infinity
+				? S.fall
+					? S.fall.op
+					: 0
+				: lerp(season.fallOp, want, Math.min(1, dt * 0.8));
+		if (fallOf !== S.fall && (season.fallOp < 0.04 || dt === Infinity))
+			setFall(S.fall);
+		falling.material.opacity =
+			season.fallOp * (0.7 + 0.3 * (1 - NF) + 0.2 * NF);
+		falling.visible = season.fallOp > 0.02;
+		seasonal.forEach((g, i) => {
+			const on = i === season.i ? 1 : 0,
+				y = lerp(
+					g.userData.k ?? 0,
+					on,
+					dt === Infinity ? 1 : Math.min(1, dt * 1.5),
+				);
+			g.userData.k = y;
+			g.visible = y > 0.02;
+			g.scale.y = Math.max(0.02, y);
+		});
+	}
+	function moveFalling(dt) {
+		if (!falling.visible || !fallOf) return;
+		const n = fGeo.drawRange.count;
+		for (let i = 0; i < n; i++) {
+			const a = fSeed[i * 2],
+				j = i * 3;
+			fPos[j] += (Math.sin(T * 0.8 + a) * 0.5 * fallOf.sway + 0.25) * dt;
+			fPos[j + 1] -= fallOf.vy * (0.7 + fSeed[i * 2 + 1] * 0.07) * dt;
+			fPos[j + 2] += Math.cos(T * 0.6 + a * 2) * 0.35 * fallOf.sway * dt;
+			if (fPos[j + 1] < 0) {
+				fPos[j] = rand(MX0, MX1);
+				fPos[j + 1] = rand(10, 13);
+				fPos[j + 2] = rand(MZ0, MZ1);
+			}
+		}
+		fGeo.attributes.position.needsUpdate = true;
+		for (const c of carps) {
+			c.rotation.y = -0.5 + Math.sin(T * 1.3 + c.userData.carp) * 0.3;
+			c.rotation.z =
+				-0.15 + Math.sin(T * 2.1 + c.userData.carp * 2) * 0.12;
+		}
+	}
+	const seasonEl = $("season"),
+		seasonBtn = $("seasonNext");
+	function setSeason(i, now = false) {
+		season.i = i % 4;
+		season.days = 0;
+		const S = SEASONS[season.i],
+			n = SEASONS[(season.i + 1) % 4];
+		if (seasonEl) seasonEl.textContent = S.name;
+		if (seasonBtn) {
+			seasonBtn.textContent = S.icon;
+			seasonBtn.setAttribute(
+				"aria-label",
+				`Season: ${S.name}. Switch to ${n.name}`,
+			);
+			seasonBtn.title = `${S.name} · switch to ${n.name}`;
+		}
+		if (now) {
+			setFall(S.fall);
+			seasonStep(Infinity);
+		} else log(S.note, true);
+	}
+
+	// chimney smoke, bath steam and leaf fires: soft additive puffs
+	const SMOKE_PER = 7,
+		smokeG = glowPoints(smokes.length * SMOKE_PER, T_SOFT);
+	function updateSmoke() {
+		let n = 0;
+		for (const [p, a, only] of smokes) {
+			const on =
+				a * (only === null ? 1 : (seasonal[only].userData.k ?? 0));
+			if (on < 0.05) continue;
+			for (let i = 0; i < SMOKE_PER; i++) {
+				const k = (T * 0.14 + i / SMOKE_PER + p.x * 0.37) % 1,
+					f = on * Math.sin(k * Math.PI) * (1 - k * 0.5) * 0.075;
+				smokeG.pos.set(
+					[
+						p.x + Math.sin(T * 0.5 + i * 2) * 0.16 * k + k * 0.7,
+						p.y + k * 2.1,
+						p.z + k * 0.2,
+					],
+					n * 3,
+				);
+				smokeG.col.set([f, f * 0.95, f * 0.92], n * 3);
+				smokeG.size[n++] = 0.9 + k * 2.2;
+			}
+		}
+		smokeG.geo.setDrawRange(0, n);
+		smokeG.dirty();
+	}
+
+	// ---------- activity spots: things to do besides shopping, by night and by day (map.json "activities") ----------
+	const acts = map.activities.map((a, id) => ({
+		...a,
+		id,
+		p: at(a.at),
+		yaw: Math.atan2(a.look[0] - a.at[0], a.look[1] - a.at[1]),
+		taken: null,
+	}));
+	acts.forEach((a) => (a.p.y = layout.heightAt(...a.at)));
+	const ACT = {
+		// pose: [seconds, what the spotlight says, prop in hand]
+		fish: [16, 28, "fishing for carp", "rod"],
+		pray: [8, 13, "making a wish at the shrine", null],
+		juggle: [18, 28, "juggling for the crowd", null],
+		play: [18, 30, "playing the flute", "flute"],
+		spark: [12, 20, "lighting a sparkler", "spark"],
+		sit: [12, 22, "having a quiet break", "tea"],
+		feed: [10, 16, "feeding the koi", null],
+		sweep: [12, 20, "sweeping the street", "broom"],
+		dig: [14, 24, "tending the vegetables", "hoe"],
+		hang: [10, 16, "hanging out the washing", null],
+		taichi: [22, 34, "doing morning exercises", null],
+		chase: [12, 20, "playing tag on the plaza", null],
+		kite: [18, 30, "flying a kite", null],
+		warm: [10, 18, "roasting sweet potatoes", null],
+		pat: [10, 16, "building a snowman", null],
+		throw: [12, 20, "in a snowball fight", null],
+	};
+	const isDay = () => cycT > NIGHT_END + 4 && cycT < CYCLE - 8;
+	const actOpen = (a) =>
+		!a.taken &&
+		(a.when === "any" || (a.when === "day" ? isDay() : NF > 0.8)) &&
+		(!a.season || a.season.includes(SEASONS[season.i].name));
+	function startAct(S) {
+		const open = acts.filter(actOpen);
+		if (!open.length) return false;
+		const a = pick(open);
+		a.taken = S;
+		S.act = a;
+		if (S.bubble) S.bubbleT = Math.min(S.bubbleT, 0.3);
+		routeTo(S, a.p);
+		S.next = "act";
+		return true;
+	}
+	function beginAct(S) {
+		const [lo, hi, , prop] = ACT[S.act.pose];
+		S.state = "act";
+		S.t = rand(lo, hi);
+		S.actT = 0;
+		S.fxT = 1;
+		S.sitY = 0;
+		S.keep = S.prop;
+		if (prop) {
+			S.prop = prop;
+			S.propT = 1e9;
+		}
+		if (S.act.pose === "chase")
+			S.ang = Math.atan2(
+				S.root.position.z - PLAZA.z,
+				S.root.position.x - PLAZA.x,
+			);
+		if (S.act.pose === "kite") S.kite = kites.find((k) => !k.S) || null;
+		if (S.kite) S.kite.S = S;
+	}
+	function endAct(S) {
+		if (!S.act) return;
+		if (S.state === "act") S.prop = S.keep || null;
+		if (S.kite) S.kite.S = null;
+		S.kite = null;
+		S.act.taken = null;
+		S.act = null;
+	}
+
+	// small bright balls: juggling and snowballs
+	const BALLS = 40,
+		ballMesh = new THREE.InstancedMesh(
+			new THREE.SphereGeometry(0.07, 8, 6),
+			new THREE.MeshBasicMaterial(),
+			BALLS,
+		),
+		snowballs = [];
+	ballMesh.setColorAt(0, new THREE.Color(1, 1, 1));
+	ballMesh.frustumCulled = false;
+	ballMesh.count = 0;
+	scene.add(ballMesh);
+	const ballC = [0xffb030, 0xff6a3a, 0x8ec07c, 0xf5b8c8].map(
+		(c) => new THREE.Color(c),
+	);
+	const white = new THREE.Color(0.85, 0.92, 1);
+	let ballN = 0;
+	function ball(x, y, z, c, s = 1) {
+		if (ballN >= BALLS) return;
+		tmpM.makeScale(s, s, s).setPosition(x, y, z);
+		ballMesh.setMatrixAt(ballN, tmpM);
+		ballMesh.setColorAt(ballN++, c);
+	}
+	function updateBalls(dt) {
+		for (let i = snowballs.length - 1; i >= 0; i--) {
+			const b = snowballs[i];
+			b.v.y -= 5 * dt;
+			b.p.addScaledVector(b.v, dt);
+			if (b.p.y < 0.1 || (b.t += dt) > 2) {
+				burst(b.p, 0xdfeaff, 5, 0.5);
+				snowballs.splice(i, 1);
+			} else ball(b.p.x, b.p.y, b.p.z, white, 1.1);
+		}
+		ballMesh.count = ballN;
+		ballMesh.instanceMatrix.needsUpdate = true;
+		ballMesh.instanceColor.needsUpdate = true;
+		ballN = 0;
+	}
+	const kites = [0xd8452e, 0x3f78b8].map((c) => {
+		const g = new THREE.Group(),
+			s = new THREE.Shape();
+		s.moveTo(0, 0.62);
+		s.lineTo(0.42, 0.1);
+		s.lineTo(0, -0.62);
+		s.lineTo(-0.42, 0.1);
+		add(
+			g,
+			new THREE.ShapeGeometry(s),
+			new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }),
+		);
+		for (let i = 0; i < 4; i++)
+			add(
+				g,
+				new THREE.PlaneGeometry(0.16, 0.1),
+				new THREE.MeshBasicMaterial({
+					color: 0xf2dcc0,
+					side: THREE.DoubleSide,
+				}),
+				Math.sin(i) * 0.08,
+				-0.85 - i * 0.24,
+				0,
+			);
+		const line = new THREE.Line(
+			new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]),
+			new THREE.LineBasicMaterial({
+				color: 0xcfc8b8,
+				transparent: true,
+				opacity: 0.45,
+			}),
+		);
+		line.frustumCulled = false;
+		g.visible = line.visible = false;
+		scene.add(g, line);
+		return { g, line, h: 0, S: null };
+	});
+	function updateKites(dt) {
+		for (const k of kites) {
+			k.h = clamp(k.h + (k.S && k.S.t > 3 ? dt * 0.35 : -dt * 0.5), 0, 1);
+			if (k.S) k.at = k.S.root.position;
+			k.g.visible = k.line.visible = k.h > 0.03 && !!k.at;
+			if (!k.g.visible) continue;
+			const p = k.at,
+				e = smooth(0, 1, k.h);
+			k.g.position.set(
+				p.x + 1 + e * 1.6 + Math.sin(T * 0.7) * 0.8,
+				p.y + 0.6 + e * 5.2 + Math.sin(T * 1.1) * 0.3,
+				p.z - e * 2.4 + Math.cos(T * 0.5) * 0.5,
+			);
+			k.g.rotation.set(-0.35, 0.75, Math.sin(T * 1.4) * 0.25);
+			const a = k.line.geometry.attributes.position;
+			a.setXYZ(0, p.x + 0.2, p.y + 0.75, p.z);
+			a.setXYZ(1, k.g.position.x, k.g.position.y, k.g.position.z);
+			a.needsUpdate = true;
+		}
+	}
+	// runs every frame while a spirit is busy at its spot; returns the way it faces
+	function updateAct(S, dt) {
+		const a = S.act,
+			p = S.root.position,
+			sc = S.root.scale.x;
+		// the sun went down or the season changed: wrap up
+		if (
+			(a.when === "day" && !isDay()) ||
+			(a.season && !a.season.includes(SEASONS[season.i].name))
+		)
+			S.t = Math.min(S.t, 1);
+		S.t -= dt;
+		S.actT += dt;
+		S.fxT -= dt;
+		let yaw = a.yaw;
+		switch (a.pose) {
+			case "sweep": {
+				// shuffle up and down the stretch of street
+				const k = Math.sin(S.actT * 0.45) * 0.9;
+				p.x = a.p.x + Math.sin(a.yaw) * k;
+				p.z = a.p.z + Math.cos(a.yaw) * k;
+				break;
+			}
+			case "chase": {
+				S.ang += (2.1 / 3) * dt;
+				p.set(
+					PLAZA.x + Math.cos(S.ang) * 3,
+					0,
+					PLAZA.z + Math.sin(S.ang) * 3,
+				);
+				yaw = Math.atan2(-Math.sin(S.ang), Math.cos(S.ang));
+				S.walkPh += 2.1 * dt * 14;
+				break;
+			}
+			case "juggle":
+				for (let i = 0; i < 4; i++) {
+					const k = (S.actT * 0.85 + i / 4) % 1,
+						x = lerp(-0.24, 0.24, i % 2 ? k : 1 - k) * sc;
+					ball(
+						p.x + Math.cos(a.yaw) * x + Math.sin(a.yaw) * 0.25,
+						p.y + (0.5 + 4 * k * (1 - k) * 0.95) * sc,
+						p.z - Math.sin(a.yaw) * x + Math.cos(a.yaw) * 0.25,
+						ballC[i],
+					);
+				}
+				break;
+			case "spark":
+				if (S.fxT <= 0) {
+					S.fxT = 0.28;
+					burst(
+						V(
+							p.x + Math.sin(a.yaw) * 0.35,
+							p.y + 0.35,
+							p.z + Math.cos(a.yaw) * 0.35,
+						),
+						pick([0xffd080, 0xffa040, 0xfff0c0]),
+						3,
+						0.35,
+					);
+				}
+				break;
+			case "play":
+				if (S.fxT <= 0) {
+					S.fxT = rand(2.2, 3.4);
+					showBubble(S, "note", 1.5, 0.9);
+				}
+				break;
+			case "fish":
+				if (S.fxT <= 0) {
+					S.fxT = rand(4, 8);
+					const w = V(
+						p.x + Math.sin(a.yaw) * 1.3,
+						-0.4,
+						p.z + Math.cos(a.yaw) * 1.3,
+					);
+					pulseRing(w, 0x9fd0d8, 1.2, 1);
+					if (Math.random() < 0.3) {
+						S.happyT = 1.6;
+						showBubble(S, "goldfish", 1.8);
+					}
+				}
+				break;
+			case "feed":
+				if (S.fxT <= 0) {
+					S.fxT = rand(1.5, 2.6);
+					pulseRing(
+						V(
+							p.x + Math.sin(a.yaw) * rand(1.2, 1.8),
+							-0.42,
+							p.z + Math.cos(a.yaw) * rand(1.2, 1.8),
+						),
+						0xffb070,
+						0.8,
+						0.8,
+					);
+				}
+				break;
+			case "throw":
+				if (S.fxT <= 0) {
+					S.fxT = rand(1.6, 2.8);
+					snowballs.push({
+						t: 0,
+						p: V(p.x, p.y + 0.8, p.z),
+						v: V(
+							Math.sin(a.yaw) * 3.3 + rand(-0.3, 0.3),
+							2.3,
+							Math.cos(a.yaw) * 3.3 + rand(-0.3, 0.3),
+						),
+					});
+				}
+				break;
+			case "pray":
+				if (S.fxT <= 0 && S.actT > 5) {
+					S.fxT = 99;
+					showBubble(S, "heart", 1.6);
+				}
+				break;
+		}
+		if (S.t <= 0) {
+			p.y = layout.heightAt(p.x + CX, p.z + CZ);
+			endAct(S);
+			goNext(S);
+		}
+		return yaw;
+	}
+
+	// ---------- townsfolk: the people who keep the city going while the market is closed ----------
+	const MAX_LOCALS = innerWidth < 700 ? 14 : 30;
+	function dayWants() {
+		const w = [];
+		for (let i = 0; i < 3; i++)
+			w.push(pick(["act", "act", "act", "deliver", "stroll"]));
+		return w;
+	}
+	function startDelivery(S) {
+		const open = stalls.filter((s) => s.build >= 1 && !s.helper);
+		if (!open.length) return false;
+		const s = pick(open);
+		s.helper = S;
+		S.job = s;
+		S.prop = "crate";
+		S.propT = 1e9;
+		routeTo(S, slotPos(s, 0));
+		S.next = "deliver";
+		return true;
+	}
+
+	// ---------- the nightly shrine parade: a portable shrine on six shoulders ----------
+	const parade = (() => {
+		const pts = [];
+		for (let i = 1; i < map.parade.length; i++)
+			pts.push(...(layout.route(map.parade[i - 1], map.parade[i]) || []));
+		const way = pts
+				.map(([x, y, h]) => V(X(x), h, Z(y)))
+				.filter((p, i, a) => !i || p.distanceTo(a[i - 1]) > 0.05),
+			acc = [0];
+		for (let i = 1; i < way.length; i++)
+			acc.push(acc[i - 1] + way[i].distanceTo(way[i - 1]));
+		const g = new THREE.Group();
+		for (const x of [-0.26, 0.26])
+			add(g, boxG(0.07, 0.07, 2.5), M.woodL, x, 0.8, 0);
+		add(g, boxG(0.86, 0.12, 0.86), M.red, 0, 0.9, 0);
+		add(g, boxG(0.6, 0.6, 0.6), M.redW, 0, 1.25, 0);
+		for (const [x, z, r] of [
+			[0, 0.31, 0],
+			[0.31, 0, HALF],
+			[-0.31, 0, -HALF],
+		])
+			add(
+				g,
+				new THREE.PlaneGeometry(0.4, 0.44),
+				M_GLOW,
+				x,
+				1.24,
+				z,
+			).rotation.y = r;
+		hipRoof(g, 0.6, 0.6, 0.5, 1.55, 0.26, 0.14, M.gold);
+		add(g, new THREE.SphereGeometry(0.1, 8, 6), M.gold, 0, 2.12, 0);
+		for (const x of [-0.4, 0.4])
+			for (const z of [-0.4, 0.4])
+				add(g, cylG(0.03, 0.03, 0.2, 6), M.gold, x, 1.0, z);
+		bake(g);
+		g.visible = false;
+		scene.add(g);
+		const lampsP = [-1, 1].flatMap((x) =>
+			[-1, 1].map((z) =>
+				addLamp(V(0, -20, 0), LANTERN_COLS[0], 0.9, 0, {
+					follow: g,
+					off: V(x * 0.56, 1.45, z * 0.56),
+					hidden: true,
+				}),
+			),
+		);
+		return {
+			g,
+			way,
+			len: acc[acc.length - 1],
+			acc,
+			lampsP,
+			crew: [],
+			s: 0,
+			on: false,
+			k: 0,
+		};
+	})();
+	const PCREW = [
+		[-0.5, 0.95],
+		[0.5, 0.95],
+		[-0.5, 0],
+		[0.5, 0],
+		[-0.5, -0.95],
+		[0.5, -0.95],
+		[-0.35, 2.1],
+		[0.35, 2.1],
+		[0, -2],
+	];
+	const wayAt = (s, out) => {
+		s = clamp(s, 0, parade.len - 0.01);
+		let i = 1;
+		while (parade.acc[i] < s) i++;
+		return out.lerpVectors(
+			parade.way[i - 1],
+			parade.way[i],
+			(s - parade.acc[i - 1]) / (parade.acc[i] - parade.acc[i - 1]),
+		);
+	};
+	const _w1 = new THREE.Vector3(),
+		_w2 = new THREE.Vector3();
+	function startParade() {
+		parade.on = true;
+		parade.s = 3;
+		parade.k = 0;
+		parade.g.visible = true;
+		parade.lampsP.forEach((L) => (L.hidden = false));
+		parade.crew = PCREW.map(([x, z], i) => {
+			const C = makeChar(
+				pick(["neko", "tanuki", "fox", "oni", "kappa"]),
+				{
+					kind: "bearer",
+					acc: ["band"],
+					accCol: 0xf4ede0,
+					prop: i > 5 ? "lantern" : null,
+				},
+			);
+			C.off = [x, z];
+			C.carry = i < 6 ? Math.sign(x) : 0;
+			scene.add(C.root);
+			return C;
+		});
+		log("the <em>shrine parade</em> sets off from the castle", true);
+	}
+	function stopParade() {
+		parade.on = false;
+		parade.g.visible = false;
+		parade.lampsP.forEach((L) => {
+			L.hidden = true;
+			L.p.y = -20;
+		});
+		parade.crew.forEach((C) => {
+			scene.remove(C.root);
+			disposeChar(C);
+		});
+		parade.crew = [];
+	}
+	function updateParade(dt) {
+		if (!parade.on) return;
+		parade.s += dt * 1.15;
+		const end = parade.len - 3,
+			a = Math.min(
+				smooth(3, 5, parade.s),
+				1 - smooth(end - 2, end, parade.s),
+			);
+		if (parade.s >= end) return stopParade();
+		wayAt(parade.s - 1.2, _w1);
+		wayAt(parade.s + 1.2, _w2);
+		const yaw = Math.atan2(_w2.x - _w1.x, _w2.z - _w1.z),
+			g = parade.g;
+		wayAt(parade.s, g.position);
+		g.position.y += Math.abs(Math.sin(T * 5)) * 0.07;
+		g.rotation.y = lerpAngle(
+			g.rotation.y,
+			yaw,
+			parade.k ? Math.min(1, dt * 3) : 1,
+		);
+		g.rotation.z = Math.sin(T * 2.5) * 0.05;
+		g.scale.setScalar(Math.max(0.01, a));
+		g.updateMatrixWorld();
+		parade.lampsP.forEach((L) => (L.size = 0.9 * a));
+		for (const C of parade.crew) {
+			const [x, z] = C.off,
+				r = C.root;
+			wayAt(parade.s + z, r.position);
+			r.position.x += Math.cos(g.rotation.y) * x;
+			r.position.z -= Math.sin(g.rotation.y) * x;
+			r.rotation.y = g.rotation.y;
+			C.alpha = a;
+			C.moving = true;
+			C.walkPh += dt * 1.15 * 12;
+		}
+		parade.k = 1;
+	}
+
 	function makeWants() {
 		const shops = [
 				...new Set(
@@ -4471,6 +7040,10 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		if (Math.random() < 0.55)
 			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "dance");
 		if (Math.random() < 0.35) w.push("release");
+		if (Math.random() < 0.55)
+			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "act");
+		if (Math.random() < 0.6)
+			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "stroll");
 		return w;
 	}
 	function goNext(S) {
@@ -4478,7 +7051,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			const w = S.wants.shift();
 			if (w === "dance") {
 				if (NF > 0.8 && dancers.length < 14) {
-					const a = -Math.PI / 2 + rand(-0.9, 0.9);
+					const a = rand(0, Math.PI * 2);
 					dancers.push(S);
 					showBubble(S, "dance", 99, 0.45);
 					routeTo(
@@ -4493,6 +7066,19 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					return;
 				}
 				continue;
+			}
+			if (w === "act") {
+				if (startAct(S)) return;
+				continue;
+			}
+			if (w === "deliver") {
+				if (startDelivery(S)) return;
+				continue;
+			}
+			if (w === "stroll") {
+				routeTo(S, strollSpot());
+				S.next = "stroll";
+				return;
 			}
 			if (w === "release") {
 				const sp = pick(releaseSpots.filter((r) => !r.taken));
@@ -4513,8 +7099,13 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					a.plot.front.distanceTo(p) - b.plot.front.distanceTo(p);
 			let st = open.filter((s) => s.type === w).sort(by)[0];
 			if (!st || st.queue.length >= 4)
-				st = open.filter((s) => s.queue.length < 3).sort(by)[0];
+				st = open.filter((s) => s.queue.length < 5).sort(by)[0];
 			if (!st) {
+				// every queue is full: most come back later, some give up
+				if (Math.random() < 0.8) {
+					S.wants.push("stroll");
+					continue;
+				}
 				unhappy++;
 				showBubble(S, "sad", 2.2);
 				continue;
@@ -4525,6 +7116,20 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			routeTo(S, slotPos(st, st.queue.length - 1));
 			S.next = "queue";
 			return;
+		}
+		if (S.local) {
+			// townsfolk keep busy all day, then some stay for the festival
+			if (isDay()) {
+				S.wants = dayWants();
+				routeTo(S, strollSpot());
+				S.next = "stroll";
+				return;
+			}
+			S.local = false;
+			if (Math.random() < 0.5) {
+				S.wants = ["stroll", ...makeWants()];
+				return goNext(S);
+			}
 		}
 		goRest(S);
 	}
@@ -4565,6 +7170,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			S.rspot.taken = null;
 			S.rspot = null;
 		}
+		endAct(S);
+		if (S.job) {
+			S.job.helper = null;
+			S.job = null;
+			S.prop = null;
+		}
 		const d = dancers.indexOf(S);
 		if (d >= 0) dancers.splice(d, 1);
 	}
@@ -4576,12 +7187,15 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.bob.scale.set(1, 1, 1);
 		if (S.bubble) S.bubbleT = Math.min(S.bubbleT, 0.3);
 	}
-	function spawnSpirit(mode) {
-		const S = Object.assign(makeChar(pickSpecies()), {
+	function spawnSpirit(mode, local = false) {
+		let sp = pickSpecies();
+		while (local && !sp.rig.arm) sp = pickSpecies(); // townsfolk need hands for their tools
+		const S = Object.assign(makeChar(sp), {
+			local,
 			state: mode === "river" ? "arrive" : mode,
 			path: [],
 			speed: rand(0.95, 1.25),
-			wants: makeWants(),
+			wants: local ? dayWants() : makeWants(),
 			t: 0,
 			alpha: mode === "ride" ? 1 : 0,
 			sitY: 0,
@@ -4589,24 +7203,18 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			glowS: 1,
 		});
 		if (mode === "river") {
-			let x;
-			do x = rand(-15, 16);
-			while (
-				Math.abs(x - BX) < 1.4 ||
-				Math.abs(x - PIER_X) < 1.1 ||
-				Math.abs(x - STEPS_X) < 1.6
-			);
-			S.to =
-				Math.random() < 0.5
-					? V(x, 0, nEdge(x) - 0.35)
-					: V(x, 0, sEdge(x) + 0.35);
-			S.from = V(x + rand(-0.4, 0.4), -0.5, zc(x) + rand(-0.7, 0.7));
+			const r = pick(releaseSpots);
+			S.to = r.p.clone();
+			S.to.x += rand(-0.2, 0.2);
+			S.from = r.w.clone();
 			S.root.position.copy(S.from);
 		} else if (mode === "gate") {
-			S.root.position.set(-18.3, 0, STREET_Z + rand(-0.4, 0.4));
+			S.root.position.copy(at(pick(map.gates)));
 			goNext(S);
 		} else if (mode === "shrine") {
-			S.root.position.set(11 + rand(-0.5, 0.5), 0, -7.15);
+			S.root.position.copy(
+				at([22 + rand(-0.4, 0.4), 4.4], map.hill.height),
+			);
 			goNext(S);
 		}
 		scene.add(S.root);
@@ -4615,7 +7223,22 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	function arriveAt(S) {
 		const p = S.root.position;
-		if (S.next === "rest") {
+		if (S.next === "act") beginAct(S);
+		else if (S.next === "deliver") {
+			S.state = "look";
+			S.t = 1.6;
+			S.happyT = 1.4;
+			S.prop = null;
+			if (S.job) {
+				S.job.pulse = 1;
+				S.job.helper = null;
+				burst(V(p.x, 0.6, p.z), 0xd8b070, 6, 0.5);
+				log(
+					`fresh supplies for the <s>${S.job.T.name.toLowerCase()}</s>`,
+				);
+				S.job = null;
+			}
+		} else if (S.next === "rest") {
 			S.state = "rest";
 			S.t = rand(5, 9);
 			S.hearted = false;
@@ -4624,6 +7247,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			S.t = rand(10, 18);
 			S.ang = Math.atan2(p.z - PC.z, p.x - PC.x);
 			S.bubbleT = Math.min(S.bubbleT, 0.3);
+		} else if (S.next === "stroll") {
+			S.state = "look";
+			S.t = rand(0.8, 2.6);
 		} else if (S.next === "release") {
 			S.state = "release";
 			S.t = 2.2;
@@ -4670,7 +7296,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				const k = Math.min(1, S.t);
 				p.lerpVectors(S.from, S.to, k);
 				p.y = lerp(S.from.y, 0, k) + Math.sin(k * Math.PI) * 0.7;
-				yaw = Math.PI;
+				yaw = -Math.PI / 2;
 				if (k >= 1) {
 					p.y = 0;
 					goNext(S);
@@ -4725,6 +7351,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					goNext(S);
 				}
 				break;
+			case "act":
+				yaw = updateAct(S, dt);
+				break;
+			case "look":
+				if ((S.t -= dt) <= 0) goNext(S);
+				break;
 			case "release":
 				S.t -= dt;
 				yaw = S.rspot.yaw;
@@ -4732,12 +7364,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				if (!S.released && S.t < 1.3) {
 					S.released = true;
 					if (S.prop === "lantern") S.prop = null;
-					spawnRiverLantern(
-						S.rspot.w.x,
-						S.rspot.w.z - zc(S.rspot.w.x),
-					);
+					spawnRiverLantern(S.rspot.w.x, S.rspot.w.z);
 					if (Math.random() < 0.5)
-						log("a spirit set a <em>lantern</em> on the river");
+						log("a spirit set a <em>lantern</em> on the water");
 				}
 				if (S.t <= 0) {
 					b.scale.set(1, 1, 1);
@@ -4871,26 +7500,39 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}),
 			state: "idle",
 			t: 0,
-			x: 24,
+			s: 0,
 			riders: [],
 		};
 	})();
+	const ferry = course(map.river.boat),
+		ferryStop = ferry.nearest(
+			...((p) => [p.x, p.z])(at(map.river.ferryStop)),
+		);
 	function boatPose() {
-		const x = boat.x,
-			dz = zc(x - 0.1) - zc(x + 0.1);
-		boat.g.position.set(x, -0.5 + Math.sin(T * 1.6) * 0.03, zc(x));
-		boat.g.rotation.set(Math.sin(T * 1.2) * 0.03, Math.atan2(dz, 0.2), 0);
+		const p = ferry.at(boat.s),
+			k =
+				smooth(0, 2.5, boat.s) *
+				(1 - smooth(ferry.len - 2, ferry.len, boat.s));
+		boat.g.position.set(p.x, -0.5 + Math.sin(T * 1.6) * 0.03, p.z);
+		boat.g.rotation.set(
+			Math.sin(T * 1.2) * 0.03,
+			Math.atan2(p.dz, -p.dx),
+			0,
+		);
+		boat.g.scale.setScalar(Math.max(0.01, k));
+		boat.lamp.size = 0.9 * k;
 		boat.g.updateMatrixWorld();
 	}
 	function startBoat() {
+		const local = isDay();
 		boat.state = "in";
-		boat.x = 24;
+		boat.s = 0;
 		boat.g.visible = true;
 		boat.lamp.hidden = false;
 		boat.riders = [];
 		boatPose();
 		for (let i = 0; i < 3; i++) {
-			const S = spawnSpirit("ride");
+			const S = spawnSpirit("ride", local);
 			S.offset = V(-0.62 + i * 0.5, 0.2, 0);
 			boat.riders.push(S);
 		}
@@ -4898,21 +7540,22 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	function updateBoat(dt) {
 		if (boat.state === "idle") return;
 		if (boat.state === "in") {
-			boat.x -= dt * 2.2 * clamp((boat.x - PIER_X) / 5, 0.12, 1);
-			if (boat.x <= PIER_X + 0.02) {
+			boat.s += dt * 2.0 * clamp((ferryStop - boat.s) / 5, 0.12, 1);
+			if (boat.s >= ferryStop - 0.02) {
 				boat.state = "dock";
 				boat.t = 0;
-				const nz = nEdge(PIER_X);
 				boat.riders.forEach((S, i) => {
 					if (S.state === "ride") {
 						S.state = "hop";
 						S.t = -i * 0.35;
 						S.from = null;
-						S.to = V(PIER_X + (i - 1) * 0.28, 0, nz + 0.95);
+						S.to = V(X(45.8), 0, Z(35.75 + i * 0.35));
 					}
 				});
 				log(
-					`a ferry docked with <s>${boat.riders.length} spirits</s>`,
+					boat.riders[0].local
+						? "the morning ferry brings <s>helpers</s>"
+						: `a ferry docked with <s>${boat.riders.length} spirits</s>`,
 					true,
 				);
 			}
@@ -4920,8 +7563,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			boat.t += dt;
 			if (boat.t > 2.6) boat.state = "out";
 		} else if (boat.state === "out") {
-			boat.x -= dt * 2.2 * clamp((PIER_X - boat.x) / 3 + 0.12, 0.12, 1);
-			if (boat.x < MX0 - 6) {
+			boat.s +=
+				dt * 2.0 * clamp((boat.s - ferryStop) / 3 + 0.12, 0.12, 1);
+			if (boat.s >= ferry.len) {
 				boat.state = "idle";
 				boat.g.visible = false;
 				boat.lamp.hidden = true;
@@ -4931,7 +7575,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		boat.ferry.bob.position.y = 0.04 + Math.sin(T * 2) * 0.02;
 	}
 
-	// lanterns floating down the river
+	// lanterns floating down the canal and river, or circling the pond
 	const RL_MAX = 80,
 		rlBase = new THREE.InstancedMesh(
 			new THREE.BoxGeometry(0.3, 0.06, 0.3),
@@ -4942,35 +7586,56 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	rlBase.count = 0;
 	rlBase.frustumCulled = false;
 	scene.add(rlBase);
-	function spawnRiverLantern(x, off) {
+	function spawnRiverLantern(x, z) {
 		if (riverLanterns.length >= RL_MAX) return;
-		riverLanterns.push({
-			x,
-			off,
-			ph: Math.random() * 9,
-			sp: rand(0.3, 0.45),
-			L: addLamp(V(x, -0.3, zc(x) + off), LANTERN_COLS[1], 1.05, 0, {
-				glow: 1.05,
-			}),
-		});
+		const R = { ph: Math.random() * 9, sp: rand(0.3, 0.45), age: 0 },
+			dp = Math.hypot(x - POND.x, z - POND.z);
+		if (dp < map.pond.radius) {
+			R.pond = true;
+			R.a = Math.atan2(z - POND.z, x - POND.x);
+			R.r = Math.max(3.1, Math.min(dp, 4));
+			if (riverLanterns.filter((r) => r.pond).length >= 14) return;
+		} else {
+			R.s = flow.nearest(x, z);
+			const p = flow.at(R.s);
+			R.off = (x - p.x) * -p.dz + (z - p.z) * p.dx;
+		}
+		R.L = addLamp(V(x, -0.3, z), LANTERN_COLS[1], 1.05, 0, { glow: 1.05 });
+		riverLanterns.push(R);
 	}
 	function updateRiverLanterns(dt) {
-		const vis = smooth(0.05, 0.45, NF);
+		const vis0 = smooth(0.05, 0.45, NF);
 		for (let i = riverLanterns.length - 1; i >= 0; i--) {
-			const R = riverLanterns[i];
+			const R = riverLanterns[i],
+				y = -0.46 + Math.sin(T * 1.4 + R.ph) * 0.02;
+			let x,
+				z,
+				vis = vis0 * Math.min(1, (R.age += dt) * 1.5);
+			if (R.pond) {
+				// drift slowly around, staying clear of the teahouse and its bridge
+				R.a += (Math.sin(T * 0.05 + R.ph) * 0.02 * dt) / 1;
+				if (Math.abs(Math.sin(R.a)) < 0.45 && Math.cos(R.a) > 0)
+					R.a += Math.sign(Math.sin(R.a) || 1) * dt * 0.1;
+				x = POND.x + Math.cos(R.a) * R.r;
+				z = POND.z + Math.sin(R.a) * R.r;
+			} else {
+				R.s += R.sp * dt;
+				const p = flow.at(R.s),
+					w = R.s < 13 ? 1.05 : 1.3;
+				R.off += (clamp(R.off, -w, w) - R.off) * Math.min(1, dt * 0.5);
+				const o = R.off + Math.sin(T * 0.5 + R.ph) * 0.1;
+				x = p.x - p.dz * o;
+				z = p.z + p.dx * o;
+				vis *= 1 - smooth(flow.len - 2, flow.len - 0.2, R.s);
+			}
 			R.L.size = 1.05 * vis;
-			R.x -= R.sp * dt;
-			R.off +=
-				(clamp(R.off, -1.15, 1.15) - R.off) * Math.min(1, dt * 0.5);
-			const y = -0.46 + Math.sin(T * 1.4 + R.ph) * 0.02,
-				z = zc(R.x) + R.off + Math.sin(T * 0.5 + R.ph) * 0.1;
-			R.L.p.set(R.x, y + 0.17, z);
+			R.L.p.set(x, y + 0.17, z);
 			placeLamp(R.L);
 			tmpM.makeRotationY(R.ph + T * 0.1)
 				.scale(tmpV.set(vis, vis, vis))
-				.setPosition(R.x, y, z);
+				.setPosition(x, y, z);
 			rlBase.setMatrixAt(i, tmpM);
-			if (R.x < MX0 - 2 || vis <= 0) {
+			if ((!R.pond && R.s > flow.len - 0.1) || vis0 <= 0) {
 				killLamp(R.L);
 				riverLanterns.splice(i, 1);
 			}
@@ -5126,8 +7791,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				if (r.done) {
 					cur.job = null;
 					cur.idle = 0;
-					cur.next =
-						cycT >= DAWN_END ? rand(0.8, 1.6) : rand(2.5, 5.5);
+					cur.next = cycT >= DAWN_END ? rand(1.8, 4) : rand(2.5, 5.5);
 				} else cur.wait = r.value || 0;
 			}
 		} else {
@@ -5151,7 +7815,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- day / night ----------
-	const CYCLE = 160,
+	const CYCLE = 205,
 		NIGHT_END = 116,
 		DAWN_END = 130;
 	function nightFactor(t) {
@@ -5171,13 +7835,17 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	function seed(anim) {
 		[
-			[2, "ramen"],
-			[4, "tea"],
-			[5, "lantern"],
-			[9, "dango"],
-			[10, "taiyaki"],
-			[12, "goldfish"],
-			[14, "candy"],
+			[0, "ramen"],
+			[1, "lantern"],
+			[2, "tea"],
+			[4, "ramen"],
+			[5, "goldfish"],
+			[7, "mask"],
+			[8, "candy"],
+			[9, "goldfish"],
+			[11, "dango"],
+			[13, "taiyaki"],
+			[14, "tea"],
 		].forEach(([i, t]) => createStall(plots[i], t, anim));
 	}
 	function onDawn() {
@@ -5194,11 +7862,13 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			nightNo = 0;
 			seed(true);
 			log("market maxed · starting a <s>new save</s>", true);
-		} else log("market closed · autoplay is building", true);
+		} else log("market closed · the <s>townsfolk</s> get to work", true);
 	}
 	function onNight() {
 		nightNo++;
-		log(`night ${nightNo} · lanterns lit, festival open`, true);
+		paradeT = rand(22, 34);
+		if (++season.days >= DAYS_PER_SEASON) setSeason(season.i + 1);
+		else log(`night ${nightNo} · lanterns lit, festival open`, true);
 	}
 
 	// ---------- fireworks ----------
@@ -5215,11 +7885,11 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		[1, 0.95, 0.8],
 	].map((c) => new THREE.Color(...c));
 	function launchFirework() {
-		const x = rand(-4, 14),
-			z = rand(-6.5, -1.5);
+		const x = rand(-12, 16),
+			z = rand(-24, -12);
 		rockets.push({
 			p: V(x + rand(-1, 1), 1.5, z - 4),
-			to: V(x, rand(6.5, 9), z),
+			to: V(x, rand(7.5, 10.5), z),
 			t: 0,
 			dur: rand(1, 1.4),
 			col: pick(FW_COLS),
@@ -5296,7 +7966,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- per-frame world ----------
-	let spawnT = 0,
+	let paradeT = 24,
+		spawnT = 0,
 		boatT = 8,
 		rlT = 0,
 		fwT = 5;
@@ -5305,15 +7976,37 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			fwT -= dt;
 			if (fwT <= 0) {
 				launchFirework();
-				fwT = cycT > NIGHT_END - 14 ? rand(0.35, 0.9) : rand(2.2, 5.5);
+				fwT =
+					(cycT > NIGHT_END - 14 ? rand(0.35, 0.9) : rand(2.2, 5.5)) *
+					(season.i === 1 ? 0.5 : 1);
+			}
+			if (
+				!parade.on &&
+				(paradeT -= dt) <= 0 &&
+				cycT < NIGHT_END - parade.len / 1.15
+			) {
+				paradeT = 1e9;
+				startParade();
+			}
+		}
+		if (isDay() && cycT < CYCLE - 20) {
+			spawnT -= dt;
+			boatT -= dt;
+			if (spawnT <= 0 && spirits.length < MAX_LOCALS) {
+				spawnT = rand(0.5, 1.3);
+				spawnSpirit("gate", true);
+			}
+			if (boatT <= 0 && boat.state === "idle") {
+				boatT = rand(30, 45);
+				startBoat();
 			}
 		}
 		if (NF < 0.85 || cycT > NIGHT_END - 10 || !stalls.length) return;
 		spawnT -= dt;
 		boatT -= dt;
 		rlT -= dt;
-		if (spawnT <= 0 && spirits.length < 44) {
-			spawnT = (rand(0.8, 1.8) * 8) / (4 + stalls.length);
+		if (spawnT <= 0 && spirits.length < MAX_SPIRITS) {
+			spawnT = (rand(0.8, 1.8) * 5) / (4 + stalls.length);
 			const r = Math.random();
 			spawnSpirit(r < 0.5 ? "river" : r < 0.78 ? "gate" : "shrine");
 		}
@@ -5323,29 +8016,33 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		}
 		if (rlT <= 0) {
 			rlT = rand(1.6, 3.2);
-			spawnRiverLantern(MX1 + 1.5, rand(-1.1, 1.1));
+			Math.random() < 0.75
+				? spawnRiverLantern(X(29.4), Z(17.95 + rand(-0.8, 0.8)))
+				: spawnRiverLantern(POND.x + rand(-3, 3), POND.z + rand(1, 4));
 		}
 	}
 	function updateWorld(dt) {
 		const dayF = 1 - NF;
 		scene.background.lerpColors(BG_NIGHT, BG_DAY, dayF);
 		scene.fog.color.copy(scene.background);
-		hemi.intensity = lerp(0.75, 1.3, dayF);
+		hemi.intensity = lerp(1.35 + season.snow * 0.25, 2.1, dayF);
 		hemi.color.lerpColors(HEMI_N, HEMI_D, dayF);
-		moon.intensity = lerp(0.75, 1.7, dayF);
+		moon.intensity = lerp(1.0, 2.5, dayF);
 		moon.color.lerpColors(MOON_C, SUN_C, dayF);
 		warmLights.forEach((l, i) => {
 			l.intensity =
-				NF * (i >= 4 ? 9 : 6) * (1 + Math.sin(T * 6 + i * 2) * 0.1);
+				NF * (i < 2 ? 14 : 9) * (1 + Math.sin(T * 6 + i * 2) * 0.1);
 		});
 		M_INT.color.setRGB(1, 0.45, 0.14).multiplyScalar(0.8 * NF);
+		M_GLOW.color.setRGB(1, 0.52, 0.18).multiplyScalar(0.75 * NF);
+		groundMat.emissiveIntensity = 4.8 * NF;
 		M.paper.emissiveIntensity = 1.5 * NF;
 		facades.forEach((m) => {
-			m.emissiveIntensity = 1.15 * NF;
+			m.emissiveIntensity = 0.85 * NF;
 		});
-		bloom.strength = 0.3 + 0.55 * NF;
+		bloom.strength = 0.22 + 0.4 * NF;
 		windU.value = T;
-		flowMat.opacity = 0.1 + 0.08 * NF;
+		flowMat.opacity = 0.05 + 0.04 * NF;
 		for (const L of lamps) {
 			if (L.dead) continue;
 			if (L.follow) {
@@ -5363,7 +8060,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 							Math.sin(T * 2.3 + L.ph * 2));
 			lampMesh.setColorAt(
 				L.i,
-				tmpC.copy(L.col).multiplyScalar(0.12 + 2.4 * f),
+				tmpC.copy(L.col).multiplyScalar(0.12 + 1.75 * f),
 			);
 			LG.col[L.i * 3] = L.col.r * f * 0.8;
 			LG.col[L.i * 3 + 1] = L.col.g * f * 0.8;
@@ -5378,7 +8075,10 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			ffPos[i * 3 + 2] = z + Math.cos(T * 0.25 + ph) * 0.8;
 		}
 		ffGeo.attributes.position.needsUpdate = true;
-		fireflies.material.opacity = 0.9 * NF;
+		fireflies.material.opacity = 0.95 * NF * season.fire;
+		seasonStep(dt);
+		moveFalling(dt);
+		updateSmoke();
 		waterNormal.offset.x += dt * 0.006;
 		waterNormal.offset.y += dt * 0.004;
 		flowTex.offset.x += dt * 0.07;
@@ -5491,42 +8191,54 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			case "hop":
 				return "hopping onto the pier";
 			case "walk":
-				return S.next === "queue"
-					? `heading to the ${shop(S.stall)}`
-					: S.next === "dance"
-						? "off to dance at the drum tower"
-						: S.next === "release"
-							? "going to float a lantern"
-							: S.next === "rest"
-								? "looking for a quiet seat"
-								: "wandering the market";
+				return S.next === "act"
+					? "off to do something fun"
+					: S.next === "deliver"
+						? `delivering to the ${shop(S.job)}`
+						: S.next === "queue"
+							? `heading to the ${shop(S.stall)}`
+							: S.next === "dance"
+								? "off to dance at the drum tower"
+								: S.next === "release"
+									? "going to float a lantern"
+									: S.next === "stroll"
+										? "strolling through town"
+										: S.next === "rest"
+											? "looking for a quiet seat"
+											: "wandering the market";
 			case "queue":
 				return S.stall && S.stall.busy === S
 					? `buying at the ${shop(S.stall)}`
 					: `queueing at the ${shop(S.stall)}`;
 			case "dance":
 				return "dancing around the drum tower";
+			case "act":
+				return ACT[S.act.pose][2];
+			case "look":
+				return "taking in the view";
 			case "release":
-				return "setting a lantern on the river";
+				return "setting a lantern on the water";
 			case "rest":
-				return S.doze ? "dozing off" : "resting by the water";
+				return S.doze ? "dozing off" : "enjoying a quiet moment";
 			case "ascend":
 				return "drifting home, happy";
 		}
-		return "out for the festival";
+		return S.local ? "out and about" : "out for the festival";
 	}
 	function wantsText(S) {
 		if (S.kind === "vendor") {
 			const s = S.stall;
 			return `lv ${s.level} · ${s.served} served · ${s.queue.length} in line`;
 		}
-		const w = S.wants.map((k) => WANT_NAME[k] || k);
+		const w = [...new Set(S.wants)].map((k) => WANT_NAME[k] || k);
 		const bits = [];
 		if (S.prop) bits.push("carrying " + PROP_NAME[S.prop]);
 		if (w.length && S.state !== "ascend")
 			bits.push("wants " + w.join(", "));
 		if (S.bought) bits.push("♥ " + S.bought);
-		return bits.join(" · ") || "just enjoying the night";
+		return (
+			bits.join(" · ") || `just enjoying the ${isDay() ? "day" : "night"}`
+		);
 	}
 	function spotText() {
 		spot.txtT = 0.25;
@@ -5589,6 +8301,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		"dance",
 		"rest",
 		"release",
+		"look",
+		"act",
 		"ride",
 		"hop",
 	]);
@@ -5683,6 +8397,28 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		}
 		return best && best.vis >= 3 ? best : null;
 	}
+	const solidBoxes = [
+		...map.houses.map((h) => [
+			h.at,
+			h.face === "x" ? [...h.size].reverse() : h.size,
+		]),
+		...map.landmarks.filter((l) => l.size).map((l) => [l.at, l.size]),
+	].map(([p, [w, d]]) => [X(p[0]), Z(p[1]), w / 2 + 0.45, d / 2 + 0.45]);
+	const walled = (a, b) => {
+		let n = 0;
+		for (let k = 0; k < 5; k++) {
+			const x = lerp(a.x, b.x, k / 5),
+				z = lerp(a.z, b.z, k / 5);
+			if (
+				solidBoxes.some(
+					([bx, bz, w, d]) =>
+						Math.abs(x - bx) < w && Math.abs(z - bz) < d,
+				)
+			)
+				n++;
+		}
+		return n;
+	};
 	function setSpot(S, pin = false) {
 		spot.S = S;
 		spot.t = 0;
@@ -5811,6 +8547,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				);
 				const sc2 =
 					blockers(_cp, _tp, Q, blk).length +
+					walled(_cp, _tp) * 4 +
 					Math.abs(o) * 0.3 -
 					(o === spot.aoff ? 0.45 : 0);
 				if (sc2 < bs) {
@@ -5857,16 +8594,19 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			spot.cam.updateProjectionMatrix();
 			const s0 = glowMats[0].uniforms.uScale.value,
 				k =
-					((h / 2) * Math.tan((camera.fov * Math.PI) / 360)) /
+					((h / 2) * GLOW_K) /
 					Math.tan((spot.cam.fov * Math.PI) / 360);
 			glowMats.forEach((m) => {
 				m.uniforms.uScale.value = k;
 			});
 			const occ = blockers(spot.cam.position, spot.look, spot.S, blk);
 			occ.forEach((C) => fadeChar(C, 0.25));
+			const fv = falling.visible;
+			falling.visible = false;
 			renderer.setRenderTarget(spot.rt);
 			renderer.render(scene, spot.cam);
 			renderer.setRenderTarget(null);
+			falling.visible = fv;
 			occ.forEach((C) => fadeChar(C, C.alpha));
 			glowMats.forEach((m) => {
 				m.uniforms.uScale.value = s0;
@@ -5911,7 +8651,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 
 	// ---------- ?lineup: a character sheet on a little stage out on the water ----------
 	const lineup = [],
-		LZ0 = 25.5;
+		LZ0 = 44;
 	function setupLineup() {
 		czRoot.classList.add("cz-lineup");
 		const g = new THREE.Group();
@@ -6000,47 +8740,97 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		}
 	}
 
-	// ---------- camera, input, hud, loop ----------
-	const CAMQ =
-		(new URLSearchParams(location.search).get("cam") || "")
+	// ---------- camera: a wide view of the whole city, then slow visits to each district ----------
+	const CAMQ = (() => {
+		const q = (new URLSearchParams(location.search).get("cam") || "")
 			.split(",")
-			.map(Number)
-			.filter((n) => !isNaN(n)).length === 6
-			? new URLSearchParams(location.search)
-					.get("cam")
-					.split(",")
-					.map(Number)
-			: null;
+			.map(Number);
+		return q.length === 6 && q.every((n) => !isNaN(n)) ? q : null;
+	})();
+	const AZ = Math.PI / 4,
+		EL = 0.555,
+		TAN = Math.tan((FOV * Math.PI) / 360);
 	let W = innerWidth,
 		H = innerHeight,
-		dist = 44,
+		dist = 90,
 		mx = 0,
 		my = 0,
 		tmx = 0,
 		tmy = 0;
-	const camT = V(0.6, 0, -1.7),
-		look = new THREE.Vector3();
+	const look = new THREE.Vector3();
+	// view: centre of the picture on the ground, and how many units fit in its height
+	const view = {
+		x: 0,
+		z: 0,
+		v: 33,
+		tx: 0,
+		tz: 0,
+		tv: 33,
+		stop: -1,
+		t: 0,
+		hold: 0,
+		focus: null,
+	};
+	const isMob = () => W < 700;
+	const wideView = () =>
+		isMob()
+			? { x: PLAZA.x + 1, z: PLAZA.z + 1, v: clamp(25 / (W / H), 34, 60) }
+			: { x: 0.6, z: 0.6, v: Math.max(36, 53 / (W / H)) };
+	const closeV = () => (isMob() ? 30 : 19);
+	const stops = map.districts.map((d) => ({ ...d, p: at(d.focus) }));
+	function goTo(x, z, v) {
+		view.tx = clamp(x, MX0 + 3, MX1 - 3);
+		view.tz = clamp(z, MZ0 + 3, MZ1 - 3);
+		view.tv = clamp(v, 10, wideView().v * 1.15);
+	}
+	function goWide() {
+		const w = wideView();
+		goTo(w.x, w.z, w.v);
+	}
+	const visit = (d) => goTo(d.p.x + 1, d.p.z - 0.5, closeV());
+	// a person took over: hold the camera for a while before the tour goes on
+	const takeOver = (s = 25) => {
+		view.hold = s;
+	};
+	function tour(dt) {
+		if (view.focus) return;
+		if (view.hold > 0) {
+			view.hold -= dt;
+			if (view.hold <= 0) {
+				view.stop = -1;
+				view.t = 0;
+				goWide();
+			}
+			return;
+		}
+		view.t += dt;
+		if (view.t < (view.stop % 2 ? 18 : 13)) return;
+		// wide, district, wide, district…
+		view.t = 0;
+		view.stop = (view.stop + 1) % (stops.length * 2);
+		view.stop % 2 ? goWide() : visit(stops[view.stop / 2]);
+	}
 	function resize() {
 		W = innerWidth;
 		H = innerHeight;
-		const a = W / H,
-			mob = W < 700;
+		const a = W / H;
 		renderer.setSize(W, H, false);
 		composer.setSize(W, H);
 		camera.aspect = a;
-		dist = mob
-			? clamp(38 / a, 56, 90)
-			: clamp(86 / Math.max(a, 1.15), 42, 66);
 		if (LINEUP || CAMQ) {
+			camera.fov = 28;
 			dist = Math.max(10.5, 8.8 / (0.4986 * a));
 			camera.clearViewOffset();
-		} else if (mob) camera.setViewOffset(W, H, 0, -H * 0.1, W, H);
-		else camera.setViewOffset(W, H, -W * 0.12, H * 0.02, W, H);
+		} else if (isMob()) camera.setViewOffset(W, H, 0, -H * 0.06, W, H);
+		else camera.setViewOffset(W, H, -W * 0.045, -H * 0.02, W, H);
 		spot.on = !LINEUP && W >= 820;
 		camera.updateProjectionMatrix();
 		glowMats.forEach((m) => {
-			m.uniforms.uScale.value = renderer.domElement.height / 2;
+			m.uniforms.uScale.value =
+				((renderer.domElement.height / 2) * GLOW_K) /
+				Math.tan((camera.fov * Math.PI) / 360);
 		});
+		if (!view.hold && view.stop % 2) goWide();
 	}
 	function updateCamera(dt) {
 		const k = Math.min(1, dt * 2.5);
@@ -6061,20 +8851,207 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			camera.lookAt(look);
 			return;
 		}
-		const az = 0.34 + (RM ? 0 : Math.sin(T * 0.035) * 0.16) + mx * 0.08,
-			el = 0.76 - my * 0.04;
-		look.set(
-			camT.x + (RM ? 0 : Math.sin(T * 0.021) * 2.5),
-			0,
-			camT.z + (RM ? 0 : Math.sin(T * 0.017 + 1) * 1.2),
-		);
+		const e =
+			1 - Math.exp(-dt * (view.hold > 0 || view.focus ? 3.5 : 0.75));
+		view.x = lerp(view.x, view.tx, e);
+		view.z = lerp(view.z, view.tz, e);
+		view.v = lerp(view.v, view.tv, e);
+		dist = view.v / (2 * TAN);
+		const az = AZ + (RM ? 0 : Math.sin(T * 0.05) * 0.025 + mx * 0.02),
+			el = EL - (RM ? 0 : my * 0.012);
+		look.set(view.x, 0.8, view.z);
 		camera.position.set(
 			look.x + dist * Math.cos(el) * Math.sin(az),
-			dist * Math.sin(el),
+			look.y + dist * Math.sin(el),
 			look.z + dist * Math.cos(el) * Math.cos(az),
 		);
 		camera.lookAt(look);
+		scene.fog.near = dist + 4;
+		scene.fog.far = dist + 78;
 	}
+	{
+		const w = wideView();
+		goWide();
+		Object.assign(view, { x: w.x, z: w.z, v: w.v * 1.12 });
+	}
+
+	// ---------- district links: HTML labels pinned to the city (rendered by CityHero.svelte) ----------
+	const halo = new THREE.Mesh(
+		new THREE.RingGeometry(0.975, 1, 96),
+		new THREE.MeshBasicMaterial({
+			color: 0xffc46a,
+			transparent: true,
+			opacity: 0,
+			depthWrite: false,
+			blending: THREE.AdditiveBlending,
+		}),
+	);
+	halo.rotation.x = -Math.PI / 2;
+	halo.frustumCulled = false;
+	scene.add(halo);
+	const on = (el, type, fn) => {
+		if (!el) return;
+		el.addEventListener(type, fn);
+		czCleanup.push(() => el.removeEventListener(type, fn));
+	};
+	const labels = stops.map((d) => {
+		const el = czRoot.querySelector(`[data-district="${d.id}"]`),
+			L = {
+				d,
+				el,
+				on: false,
+				p: V(
+					d.p.x,
+					d.labelHeight + (d.id === "shrine_hill" ? 1 : 0),
+					d.p.z,
+				),
+			};
+		const light = (v) => {
+			L.on = v;
+			if (RM) render();
+		};
+		on(el, "pointerenter", () => {
+			light(true);
+			view.focus = L; // hold still while someone aims at a label
+		});
+		on(el, "pointerleave", () => {
+			light(false);
+			view.focus = null;
+		});
+		on(el, "focus", () => {
+			light(true);
+			if (!el.matches(":focus-visible")) return;
+			takeOver();
+			visit(d);
+			if (RM) settle();
+		});
+		on(el, "blur", () => light(false));
+		return L;
+	});
+	const settle = () => {
+		Object.assign(view, { x: view.tx, z: view.tz, v: view.tv });
+		render();
+	};
+	const copyEl = czRoot.querySelector(".cz-copy");
+	let haloD = null,
+		copyBox = null,
+		cards = [];
+	function updateLabels(dt) {
+		if (LINEUP) return;
+		camera.updateMatrixWorld(); // toScreen() needs this frame's camera, not the last rendered one
+		if (!copyBox || T % 1 < dt) {
+			// the title's own box, so labels never sit on top of the text
+			const h = copyEl.querySelector("h1"),
+				l = copyEl.lastElementChild,
+				top = hero.getBoundingClientRect().top;
+			copyBox = h
+				? {
+						r: Math.max(h.getBoundingClientRect().left + 330, 0),
+						b: l.getBoundingClientRect().bottom - top,
+					}
+				: { r: 0, b: 0 };
+			cards = [...czRoot.querySelectorAll(".cz-hud,.cz-spot,.cz-zoom")]
+				.map((c) => c.getBoundingClientRect())
+				.filter((c) => c.width)
+				.map((c) => [
+					c.left - 40,
+					c.right + 40,
+					c.top - top - 6,
+					c.bottom - top + 34,
+				]);
+		}
+		let lit = null;
+		for (const L of labels) {
+			if (L.on) lit = L.d;
+			if (!L.el) continue;
+			const p = toScreen(L.p),
+				hide =
+					p.x < 46 ||
+					p.x > W - 46 ||
+					p.y < 78 ||
+					p.y > H - 40 ||
+					cards.some(
+						([l, r, t, b]) =>
+							p.x > l && p.x < r && p.y > t && p.y < b,
+					) ||
+					(p.y < copyBox.b + 18 && (isMob() || p.x < copyBox.r + 50));
+			L.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+			L.el.classList.toggle(
+				"off",
+				hide && !L.el.matches(":focus-visible"),
+			);
+		}
+		if (lit) haloD = lit;
+		halo.material.opacity = lerp(
+			halo.material.opacity,
+			lit ? 0.5 : 0,
+			RM ? 1 : Math.min(1, dt * 7),
+		);
+		halo.visible = halo.material.opacity > 0.01;
+		if (haloD) {
+			halo.position.set(
+				haloD.p.x,
+				(haloD.id === "shrine_hill" ? map.hill.height : 0) + 0.12,
+				haloD.p.z,
+			);
+			halo.scale.setScalar(haloD.radius * (1 + 0.02 * Math.sin(T * 3)));
+		}
+	}
+
+	// ---------- pan and zoom ----------
+	const zoom = (k) => {
+		takeOver();
+		goTo(view.tx, view.tz, view.tv * k);
+		if (RM) settle();
+	};
+	on($("zoomIn"), "click", () => zoom(0.72));
+	on($("zoomOut"), "click", () => zoom(1 / 0.72));
+	on($("zoomReset"), "click", () => {
+		view.hold = 0;
+		view.stop = -1;
+		view.t = 0;
+		goWide();
+		if (RM) settle();
+	});
+	on(seasonBtn, "click", () => {
+		setSeason(season.i + 1, RM);
+		if (RM) render();
+	});
+	let drag = null,
+		dragged = false;
+	on(hero, "pointerdown", (e) => {
+		dragged = false;
+		// mouse only: a finger on the picture keeps scrolling the page
+		if (
+			e.pointerType !== "mouse" ||
+			e.button ||
+			e.target.closest("a,button")
+		)
+			return;
+		drag = { x: e.clientX, y: e.clientY, tx: view.tx, tz: view.tz };
+	});
+	on(window, "pointermove", (e) => {
+		if (!drag) return;
+		const dx = e.clientX - drag.x,
+			dy = e.clientY - drag.y;
+		if (!dragged && Math.hypot(dx, dy) < 6) return;
+		dragged = true;
+		takeOver();
+		hero.style.cursor = "grabbing";
+		const u = view.v / H,
+			r = -dx * u,
+			f = (-dy * u) / Math.sin(EL); // along the screen's right and down axes on the ground
+		goTo(
+			drag.tx + r * Math.cos(AZ) + f * Math.sin(AZ),
+			drag.tz - r * Math.sin(AZ) + f * Math.cos(AZ),
+			view.tv,
+		);
+		if (RM) settle();
+	});
+	on(window, "pointerup", () => {
+		drag = null;
+		hero.style.cursor = "";
+	});
 
 	const ray = new THREE.Raycaster(),
 		ndc = new THREE.Vector2(),
@@ -6087,6 +9064,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		ray.setFromCamera(ndc, camera);
 	}
 	hero.addEventListener("pointermove", (e) => {
+		if (drag) return;
 		tmx = (e.clientX / W) * 2 - 1;
 		tmy = (e.clientY / H) * 2 - 1;
 		aim(e);
@@ -6116,6 +9094,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		tip.style.opacity = 0;
 	});
 	hero.addEventListener("click", (e) => {
+		if (dragged || e.target.closest("a,button")) return;
 		aim(e);
 		const h = ray.intersectObjects(
 			stalls.map((s) => s.hit),
@@ -6137,20 +9116,14 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			return;
 		}
 		if (ray.ray.intersectPlane(ground, hitP)) {
-			const water =
-				Math.abs(hitP.z - zc(hitP.x)) < HW ||
-				Math.abs(hitP.x) > MX1 ||
-				hitP.z < MZ0 ||
-				hitP.z > MZ1;
-			if (
-				water &&
-				Math.abs(hitP.z - zc(hitP.x)) < HW &&
-				Math.abs(hitP.x) < MX1
-			) {
-				spawnRiverLantern(hitP.x, hitP.z - zc(hitP.x));
-				log("you floated a <em>lantern</em> down the river", true);
+			const wet = inWater(hitP.x, hitP.z);
+			if (wet) {
+				spawnRiverLantern(hitP.x, hitP.z);
+				log("you floated a <em>lantern</em> on the water", true);
 			} else {
-				wishLantern(V(hitP.x, water ? -0.35 : 0.4, hitP.z));
+				wishLantern(
+					V(hitP.x, inMap(hitP.x, hitP.z) ? 0.4 : -0.35, hitP.z),
+				);
 				log("you released a <em>wish lantern</em>", true);
 			}
 		}
@@ -6176,7 +9149,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				? ["festival open", ""]
 				: cycT < DAWN_END
 					? ["dawn · closing", "dawn"]
-					: ["day · building", "day"];
+					: ["market closed", "day"];
 		if (hudEl.phase.textContent !== ph[0]) {
 			hudEl.phase.textContent = ph[0];
 			hudEl.phase.className = "cz-ph " + ph[1];
@@ -6207,6 +9180,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}
 		}
 		updateRiverLanterns(dt);
+		updateParade(dt);
+		updateBalls(dt);
+		updateKites(dt);
 		updateFx(dt);
 		updateFireworks(dt);
 		updateWorld(dt);
@@ -6218,6 +9194,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	function render() {
 		updateCamera(1 / 60);
+		updateLabels(1 / 60);
 		useBloom ? composer.render() : renderer.render(scene, camera);
 		renderSpot();
 	}
@@ -6233,7 +9210,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		last = now;
 		step(dt);
 		builderTick(dt);
+		tour(dt);
 		updateCamera(dt);
+		updateLabels(dt);
 		updateHud(dt);
 		useBloom ? composer.render() : renderer.render(scene, camera);
 		renderSpot();
@@ -6289,20 +9268,25 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	czCleanup.push(() => removeEventListener("resize", czResize));
 
 	// ---------- boot ----------
+	// start in the season Japan is in right now (or ?season=winter), then move on every few days
+	{
+		const q = new URLSearchParams(location.search).get("season"),
+			i = SEASONS.findIndex((s) => s.name === q),
+			mo = new Date().getMonth();
+		setSeason(
+			i >= 0 ? i : mo < 2 || mo > 10 ? 3 : Math.floor((mo - 2) / 3),
+			true,
+		);
+	}
 	if (LINEUP) setupLineup();
 	resize();
 	seed(false);
 	coins = shownCoins = 90;
 	NF = 1;
-	for (let i = 0; i < 16; i++) {
+	for (let i = 0, n = innerWidth < 700 ? 18 : 46; i < n; i++) {
 		const S = spawnSpirit("gate"),
 			last = S.path[S.path.length - 1];
-		if (Math.random() < 0.55)
-			S.root.position.set(rand(-15, 12), 0, STREET_Z + rand(-0.5, 0.5));
-		else {
-			const x = rand(-14, 15);
-			S.root.position.set(x, 0, promZ(x));
-		}
+		S.root.position.copy(strollSpot());
 		S.alpha = 1;
 		if (last) S.path = planPath(S.root.position, last, S.lat);
 	}
@@ -6316,17 +9300,28 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.path = [];
 		dancers.push(S);
 	}
-	for (let i = 0; i < 10; i++)
-		spawnRiverLantern(rand(MX0, MX1), rand(-1.1, 1.1));
+	for (let i = 0; i < 16; i++) {
+		const p = flow.at(rand(0, flow.len - 3));
+		spawnRiverLantern(p.x + rand(-0.9, 0.9), p.z + rand(-0.9, 0.9));
+	}
+	for (let i = 0; i < 7; i++) {
+		const a = rand(0.5, 5.6);
+		spawnRiverLantern(
+			POND.x + Math.cos(a) * 3.6,
+			POND.z + Math.sin(a) * 3.6,
+		);
+	}
 	log("night 1 · lanterns lit, festival open", true);
 	const FFW = +new URLSearchParams(location.search).get("ff") || 0;
+	skipping = true;
 	for (let i = 0; i < FFW * 30; i++) {
 		step(1 / 30);
 		builderTick(1 / 30);
 	}
+	skipping = false;
 	if (RM) {
 		for (let i = 0; i < 600; i++) step(1 / 30);
-		render();
+		settle();
 		updateHud(1);
 	} else start();
 	$("msg").remove();

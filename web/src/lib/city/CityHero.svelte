@@ -1,12 +1,22 @@
 <script lang="ts">
 	import { onMount, type Snippet } from "svelte";
-	import "./cozy.css";
+	import "./city.css";
+	import map from "./map.json";
 
-	// Full-screen hero with the cozy_background(4) festival town playing behind it.
+	// Full-screen hero with the Altenovo Festival City playing behind it.
 	// The hero copy (title, tagline…) is passed in as children.
 	let { children }: { children?: Snippet } = $props();
 
 	let root: HTMLDivElement | undefined = $state();
+
+	// district labels link to page sections; scroll there smoothly, like the top bar does
+	function goToSection(event: MouseEvent) {
+		const { hash } = event.currentTarget as HTMLAnchorElement;
+		const target = hash && document.getElementById(hash.slice(1));
+		if (!target) return;
+		event.preventDefault();
+		target.scrollIntoView({ behavior: "smooth", block: "start" });
+	}
 
 	onMount(() => {
 		let scene: { destroy(): void } | undefined;
@@ -14,11 +24,11 @@
 
 		// three.js and the sim load as a separate chunk, after the page has rendered
 		import("./engine.js")
-			.then(({ createCozyScene }) => {
-				if (!cancelled && root) scene = createCozyScene(root);
+			.then(({ createCityScene }) => {
+				if (!cancelled && root) scene = createCityScene(root);
 			})
 			.catch((err) =>
-				console.warn("cozy background: 3D scene unavailable", err),
+				console.warn("city background: 3D scene unavailable", err),
 			);
 
 		// switching to the CLI view unmounts this component: stop the loop and free the GPU
@@ -34,7 +44,7 @@
 		class="cz-sim"
 		id="cz-sim"
 		role="img"
-		aria-label="A live 3D festival town plays itself in the background: glowing spirits shop at lantern-lit stalls, cross a red bridge, dance around a drum tower and float lanterns down the river while fireworks burst."
+		aria-label="A live 3D festival city plays itself in the background: glowing spirits shop along lantern-lit streets, cross red bridges, dance around a drum stage and float lanterns down the canal, below a castle and a pagoda on a hill."
 	></div>
 
 	<header class="cz-hero" id="cz-hero">
@@ -42,11 +52,37 @@
 			{@render children?.()}
 		</div>
 
+		<nav class="cz-districts" aria-label="City districts">
+			{#each map.districts as d (d.id)}
+				<a
+					class="cz-district off"
+					href={d.route}
+					data-district={d.id}
+					onclick={goToSection}>{d.label}</a
+				>
+			{/each}
+		</nav>
+
+		<div class="cz-zoom" role="group" aria-label="City view">
+			<button type="button" id="cz-zoomIn" aria-label="Zoom in">+</button>
+			<button type="button" id="cz-zoomOut" aria-label="Zoom out"
+				>−</button
+			>
+			<button
+				type="button"
+				id="cz-zoomReset"
+				aria-label="Show the whole city">⌂</button
+			>
+			<button type="button" id="cz-seasonNext" aria-label="Next season"
+				>❀</button
+			>
+		</div>
+
 		<div class="cz-hud" aria-hidden="true">
 			<div class="cz-row">
 				<span class="cz-demo">AUTOPLAY</span>
 				<span
-					><b id="cz-clock">18:00</b> · night
+					><i id="cz-season"></i> · <b id="cz-clock">18:00</b> · night
 					<b id="cz-night">1</b></span
 				>
 			</div>

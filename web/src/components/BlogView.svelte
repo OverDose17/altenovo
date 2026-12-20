@@ -30,7 +30,11 @@
 	});
 
 	const formatDate = (iso: string) =>
-		new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+		new Date(iso).toLocaleDateString("en-GB", {
+			day: "numeric",
+			month: "short",
+			year: "numeric",
+		});
 </script>
 
 <svelte:head><title>Blog · ALTENOVO</title></svelte:head>
@@ -47,22 +51,30 @@
 			{#if status === "loading"}
 				<p class="blog-empty">Loading posts…</p>
 			{:else if status === "error"}
-				<p class="blog-empty">Couldn't load posts right now. Try again later.</p>
+				<p class="blog-empty">
+					Couldn't load posts right now. Try again later.
+				</p>
 			{:else if posts.length === 0}
 				<div class="blog-empty">
 					<span class="blog-prompt">$</span> ls posts/<br />
-					<span class="blog-dim">No posts yet. The first one is on its way.</span>
+					<span class="blog-dim"
+						>No posts yet. The first one is on its way.</span
+					>
 				</div>
 			{:else}
 				<ul class="blog-list">
 					{#each posts as post (post.slug)}
 						<li class="blog-item">
-							<time datetime={post.date}>{formatDate(post.date)}</time>
+							<time datetime={post.date}
+								>{formatDate(post.date)}</time
+							>
 							<h2>{post.title}</h2>
 							<p>{post.summary}</p>
 							{#if post.tags?.length}
 								<ul class="blog-tags">
-									{#each post.tags as tag}<li>#{tag}</li>{/each}
+									{#each post.tags as tag}<li>
+											#{tag}
+										</li>{/each}
 								</ul>
 							{/if}
 						</li>
