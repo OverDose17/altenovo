@@ -16,12 +16,20 @@
 	const isBlog = location.pathname.replace(/\/+$/, "") === "/blog";
 	const initialSection = location.hash.slice(1);
 	if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-	if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+	if (location.hash)
+		history.replaceState(null, "", location.pathname + location.search);
 	window.scrollTo(0, 0);
 
 	onMount(() => {
-		if (!initialSection || isBlog || !document.referrer.startsWith(location.origin)) return;
-		document.getElementById(initialSection)?.scrollIntoView({ behavior: "instant", block: "start" });
+		if (
+			!initialSection ||
+			isBlog ||
+			!document.referrer.startsWith(location.origin)
+		)
+			return;
+		document
+			.getElementById(initialSection)
+			?.scrollIntoView({ behavior: "instant", block: "start" });
 	});
 
 	// section links scroll smoothly without putting #section in the URL;
@@ -52,7 +60,11 @@
 					<a href="/#projects" on:click={goToSection}>Projects</a>
 					<a href="/#services" on:click={goToSection}>Services</a>
 					<a href="/#about" on:click={goToSection}>About</a>
-					<a href="/blog" class:active={isBlog} aria-current={isBlog ? "page" : undefined}>Blog</a>
+					<a
+						href="/blog"
+						class:active={isBlog}
+						aria-current={isBlog ? "page" : undefined}>Blog</a
+					>
 				</nav>
 			{/if}
 			<span class="view-switch-label" class:active={!uiStyleActive}

@@ -23,7 +23,34 @@
 	},
 	"land": {
 		"note": "Everything inside the outline is ground; the rest of the 49x45 area is canal or river. The pond is a hole.",
-		"outline": [[0, 0], [49, 0], [49, 16.2], [44, 16.2], [36, 16.4], [30, 16.4], [28.6, 16.9], [28, 17.9], [28.6, 19], [30, 19.5], [36, 19.5], [43, 19.6], [43.9, 20.4], [44.1, 24], [43.8, 27], [41, 27.3], [39.7, 27.7], [39.2, 28.6], [39.7, 29.5], [41, 29.9], [43.8, 30.2], [44.2, 33], [43.9, 37], [44.2, 41], [44, 45], [0, 45]]
+		"outline": [
+			[0, 0],
+			[49, 0],
+			[49, 16.2],
+			[44, 16.2],
+			[36, 16.4],
+			[30, 16.4],
+			[28.6, 16.9],
+			[28, 17.9],
+			[28.6, 19],
+			[30, 19.5],
+			[36, 19.5],
+			[43, 19.6],
+			[43.9, 20.4],
+			[44.1, 24],
+			[43.8, 27],
+			[41, 27.3],
+			[39.7, 27.7],
+			[39.2, 28.6],
+			[39.7, 29.5],
+			[41, 29.9],
+			[43.8, 30.2],
+			[44.2, 33],
+			[43.9, 37],
+			[44.2, 41],
+			[44, 45],
+			[0, 45]
+		]
 	},
 	"pond": {
 		"center": [11.2, 23.4],
@@ -38,8 +65,19 @@
 		}
 	},
 	"river": {
-		"flow": [[29.2, 17.95], [42, 17.95], [45.2, 19], [46.9, 21.5], [47.1, 45.4]],
-		"boat": [[50.5, 18.2], [48.2, 19], [47.5, 21.5], [47.5, 46.5]],
+		"flow": [
+			[29.2, 17.95],
+			[42, 17.95],
+			[45.2, 19],
+			[46.9, 21.5],
+			[47.1, 45.4]
+		],
+		"boat": [
+			[50.5, 18.2],
+			[48.2, 19],
+			[47.5, 21.5],
+			[47.5, 46.5]
+		],
 		"ferryStop": [47.5, 36]
 	},
 	"hill": {
@@ -57,114 +95,201 @@
 		{
 			"id": "east_road",
 			"width": 2.2,
-			"points": [[39.6, 0], [39.6, 10], [40.3, 12.6], [41.6, 14.6], [41.6, 36.4], [41, 38.5], [39, 39.4], [28.8, 39.4], [26.9, 38.7], [26.2, 36.8], [26, 31], [25.4, 26.6]]
+			"points": [
+				[39.6, 0],
+				[39.6, 10],
+				[40.3, 12.6],
+				[41.6, 14.6],
+				[41.6, 36.4],
+				[41, 38.5],
+				[39, 39.4],
+				[28.8, 39.4],
+				[26.9, 38.7],
+				[26.2, 36.8],
+				[26, 31],
+				[25.4, 26.6]
+			]
 		},
 		{
 			"id": "west_road",
 			"width": 2.2,
-			"points": [[0, 35.8], [26.2, 35.8]]
+			"points": [
+				[0, 35.8],
+				[26.2, 35.8]
+			]
 		},
 		{
 			"id": "north_road",
 			"width": 2.2,
-			"points": [[7.6, 14], [8.2, 16], [9.8, 16.5], [20.6, 16.4], [22.8, 17], [24, 18.9]]
+			"points": [
+				[7.6, 14],
+				[8.2, 16],
+				[9.8, 16.5],
+				[20.6, 16.4],
+				[22.8, 17],
+				[24, 18.9]
+			]
 		},
 		{
 			"id": "west_lane",
 			"width": 1.8,
-			"points": [[5.4, 35.8], [5.4, 18.6], [6.4, 16.6], [8.2, 16]]
+			"points": [
+				[5.4, 35.8],
+				[5.4, 18.6],
+				[6.4, 16.6],
+				[8.2, 16]
+			]
 		}
 	],
 	"paths": [
 		{
 			"id": "market_street",
 			"width": 2.8,
-			"points": [[7.6, 11], [39.6, 11]]
+			"points": [
+				[7.6, 11],
+				[39.6, 11]
+			]
 		},
 		{
 			"id": "castle_gate",
 			"width": 1.8,
-			"points": [[7.6, 14], [7.6, 11]]
+			"points": [
+				[7.6, 14],
+				[7.6, 11]
+			]
 		},
 		{
 			"id": "shrine_steps",
 			"width": 1.5,
-			"points": [[22, 11], [22, 8.2], [22, 5.7], [22, 4.3]]
+			"points": [
+				[22, 11],
+				[22, 8.2],
+				[22, 5.7],
+				[22, 4.3]
+			]
 		},
 		{
 			"id": "plaza_north",
 			"width": 1.8,
-			"points": [[25, 18.9], [25, 11]]
+			"points": [
+				[25, 18.9],
+				[25, 11]
+			]
 		},
 		{
 			"id": "pond_to_plaza",
 			"width": 1.6,
-			"points": [[16.8, 23.4], [21.2, 23.1]]
+			"points": [
+				[16.8, 23.4],
+				[21.2, 23.1]
+			]
 		},
 		{
 			"id": "teahouse_bridge_path",
 			"width": 1.2,
-			"points": [[16.8, 23.4], [13.4, 23.4]]
+			"points": [
+				[16.8, 23.4],
+				[13.4, 23.4]
+			]
 		},
 		{
 			"id": "plaza_to_dance",
 			"width": 1.8,
-			"points": [[28.8, 22.9], [32.2, 23.8]]
+			"points": [
+				[28.8, 22.9],
+				[32.2, 23.8]
+			]
 		},
 		{
 			"id": "canal_crossing",
 			"width": 1.6,
-			"points": [[30.2, 11], [30.2, 20.2], [29.6, 22.9]]
+			"points": [
+				[30.2, 11],
+				[30.2, 20.2],
+				[29.6, 22.9]
+			]
 		},
 		{
 			"id": "canal_walk",
 			"width": 1.5,
-			"points": [[25, 14.9], [41.4, 14.9]]
+			"points": [
+				[25, 14.9],
+				[41.4, 14.9]
+			]
 		},
 		{
 			"id": "dance_east",
 			"width": 1.6,
-			"points": [[39.8, 24.2], [41.6, 24.2]]
+			"points": [
+				[39.8, 24.2],
+				[41.6, 24.2]
+			]
 		},
 		{
 			"id": "dance_south",
 			"width": 1.6,
-			"points": [[35.4, 28], [35.2, 29.9]]
+			"points": [
+				[35.4, 28],
+				[35.2, 29.9]
+			]
 		},
 		{
 			"id": "block_lane",
 			"width": 1.5,
-			"points": [[25.9, 29.9], [37.2, 29.9], [38.6, 31], [41.6, 31]]
+			"points": [
+				[25.9, 29.9],
+				[37.2, 29.9],
+				[38.6, 31],
+				[41.6, 31]
+			]
 		},
 		{
 			"id": "south_walk",
 			"width": 1.5,
-			"points": [[26.8, 42.8], [41.4, 42.8]]
+			"points": [
+				[26.8, 42.8],
+				[41.4, 42.8]
+			]
 		},
 		{
 			"id": "south_link_a",
 			"width": 1.4,
-			"points": [[30.4, 39.4], [30.4, 42.8]]
+			"points": [
+				[30.4, 39.4],
+				[30.4, 42.8]
+			]
 		},
 		{
 			"id": "south_link_b",
 			"width": 1.4,
-			"points": [[37.6, 39.4], [37.6, 42.8]]
+			"points": [
+				[37.6, 39.4],
+				[37.6, 42.8]
+			]
 		},
 		{
 			"id": "garden_lane",
 			"width": 1.3,
-			"points": [[17.8, 35.8], [17.8, 44.4]]
+			"points": [
+				[17.8, 35.8],
+				[17.8, 44.4]
+			]
 		},
 		{
 			"id": "dock_a_path",
 			"width": 1.4,
-			"points": [[41.6, 25.7], [45.6, 25.7]]
+			"points": [
+				[41.6, 25.7],
+				[45.6, 25.7]
+			]
 		},
 		{
 			"id": "dock_b_path",
 			"width": 1.4,
-			"points": [[41.6, 36], [45.6, 36]]
+			"points": [
+				[41.6, 36],
+				[45.6, 36]
+			]
 		}
 	],
 	"rings": [
@@ -318,7 +443,12 @@
 			"labelHeight": 5.4
 		}
 	],
-	"gates": [[7.6, 11], [39.6, 0.4], [0.4, 35.8], [17.8, 44.2]],
+	"gates": [
+		[7.6, 11],
+		[39.6, 0.4],
+		[0.4, 35.8],
+		[17.8, 44.2]
+	],
 	"benches": [
 		{ "at": [13.3, 29.7], "face": -1 },
 		{ "at": [9, 29.7], "face": -1 },
@@ -361,44 +491,272 @@
 		}
 	],
 	"houses": [
-		{ "at": [8.8, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "izakaya" },
-		{ "at": [12.2, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "machiya" },
-		{ "at": [15.6, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 3, "style": "ryokan" },
-		{ "at": [19, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "gable" },
-		{ "at": [25.1, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 1, "style": "brewery" },
-		{ "at": [28.4, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "izakaya" },
-		{ "at": [31.7, 7.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "machiya" },
-		{ "at": [11.8, 13.9], "size": [3.1, 2], "face": "y", "storeys": 2, "style": "machiya" },
-		{ "at": [15.1, 13.9], "size": [3.1, 2], "face": "y", "storeys": 1, "style": "workshop" },
-		{ "at": [18.4, 13.9], "size": [3.1, 2], "face": "y", "storeys": 2, "style": "kura" },
-		{ "at": [2.3, 19.6], "size": [3.1, 2.6], "face": "x", "storeys": 2, "style": "gable" },
-		{ "at": [2.3, 24], "size": [3.1, 2.6], "face": "x", "storeys": 2, "style": "kura" },
-		{ "at": [2.3, 28.4], "size": [3.1, 2.6], "face": "x", "storeys": 1, "style": "estate" },
-		{ "at": [2.3, 32.4], "size": [3.1, 2.6], "face": "x", "storeys": 1, "style": "thatch" },
-		{ "at": [9.2, 32.3], "size": [3.2, 2.6], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [13.8, 32.3], "size": [3.2, 2.6], "face": "y", "storeys": 1, "style": "estate" },
-		{ "at": [18.8, 32.3], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "bathhouse" },
-		{ "at": [18.9, 26.9], "size": [3.2, 2.6], "face": "y", "storeys": 2, "style": "gable" },
-		{ "at": [3.4, 39.2], "size": [3.0, 2.3], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [8.6, 39.2], "size": [3.0, 2.3], "face": "y", "storeys": 2, "style": "kura" },
-		{ "at": [20.2, 38.9], "size": [3.0, 2.3], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [3.8, 43], "size": [3.0, 2.3], "face": "y", "storeys": 1, "style": "estate" },
-		{ "at": [8.8, 43], "size": [3.0, 2.3], "face": "y", "storeys": 2, "style": "kura" },
-		{ "at": [14.2, 43.1], "size": [3.0, 2.3], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [21.4, 43.2], "size": [3.0, 2.3], "face": "y", "storeys": 1, "style": "workshop" },
-		{ "at": [29.2, 32.8], "size": [3.1, 2.4], "face": "y", "storeys": 2, "style": "machiya" },
-		{ "at": [29.2, 36.3], "size": [3.1, 2.5], "face": "y", "storeys": 2, "style": "izakaya" },
-		{ "at": [32.7, 32.8], "size": [3.1, 2.4], "face": "y", "storeys": 3, "style": "ryokan" },
-		{ "at": [32.7, 36.3], "size": [3.1, 2.5], "face": "y", "storeys": 2, "style": "gable" },
-		{ "at": [36.4, 32.7], "size": [3, 2], "face": "y", "storeys": 2, "style": "kura" },
-		{ "at": [30.6, 3.6], "size": [3.1, 2.4], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [35.2, 3], "size": [3.1, 2.4], "face": "y", "storeys": 1, "style": "brewery" },
-		{ "at": [44.6, 3.4], "size": [3.1, 2.4], "face": "y", "storeys": 1, "style": "estate" },
-		{ "at": [44.8, 7.8], "size": [3.1, 2.4], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [45.4, 12.6], "size": [3.1, 2.4], "face": "y", "storeys": 3, "style": "ryokan" },
-		{ "at": [6, 4.3], "size": [3.4, 2.5], "face": "y", "storeys": 1, "style": "thatch" },
-		{ "at": [10.3, 4.3], "size": [3.0, 2.5], "face": "y", "storeys": 2, "style": "kura" },
-		{ "at": [14.4, 4.3], "size": [3.4, 2.5], "face": "y", "storeys": 1, "style": "brewery" }
+		{
+			"at": [8.8, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "izakaya"
+		},
+		{
+			"at": [12.2, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "machiya"
+		},
+		{
+			"at": [15.6, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 3,
+			"style": "ryokan"
+		},
+		{
+			"at": [19, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "gable"
+		},
+		{
+			"at": [25.1, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 1,
+			"style": "brewery"
+		},
+		{
+			"at": [28.4, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "izakaya"
+		},
+		{
+			"at": [31.7, 7.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "machiya"
+		},
+		{
+			"at": [11.8, 13.9],
+			"size": [3.1, 2],
+			"face": "y",
+			"storeys": 2,
+			"style": "machiya"
+		},
+		{
+			"at": [15.1, 13.9],
+			"size": [3.1, 2],
+			"face": "y",
+			"storeys": 1,
+			"style": "workshop"
+		},
+		{
+			"at": [18.4, 13.9],
+			"size": [3.1, 2],
+			"face": "y",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [2.3, 19.6],
+			"size": [3.1, 2.6],
+			"face": "x",
+			"storeys": 2,
+			"style": "gable"
+		},
+		{
+			"at": [2.3, 24],
+			"size": [3.1, 2.6],
+			"face": "x",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [2.3, 28.4],
+			"size": [3.1, 2.6],
+			"face": "x",
+			"storeys": 1,
+			"style": "estate"
+		},
+		{
+			"at": [2.3, 32.4],
+			"size": [3.1, 2.6],
+			"face": "x",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [9.2, 32.3],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [13.8, 32.3],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 1,
+			"style": "estate"
+		},
+		{
+			"at": [18.8, 32.3],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "bathhouse"
+		},
+		{
+			"at": [18.9, 26.9],
+			"size": [3.2, 2.6],
+			"face": "y",
+			"storeys": 2,
+			"style": "gable"
+		},
+		{
+			"at": [3.4, 39.2],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [8.6, 39.2],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [20.2, 38.9],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [3.8, 43],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 1,
+			"style": "estate"
+		},
+		{
+			"at": [8.8, 43],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [14.2, 43.1],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [21.4, 43.2],
+			"size": [3.0, 2.3],
+			"face": "y",
+			"storeys": 1,
+			"style": "workshop"
+		},
+		{
+			"at": [29.2, 32.8],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 2,
+			"style": "machiya"
+		},
+		{
+			"at": [29.2, 36.3],
+			"size": [3.1, 2.5],
+			"face": "y",
+			"storeys": 2,
+			"style": "izakaya"
+		},
+		{
+			"at": [32.7, 32.8],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 3,
+			"style": "ryokan"
+		},
+		{
+			"at": [32.7, 36.3],
+			"size": [3.1, 2.5],
+			"face": "y",
+			"storeys": 2,
+			"style": "gable"
+		},
+		{
+			"at": [36.4, 32.7],
+			"size": [3, 2],
+			"face": "y",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [30.6, 3.6],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [35.2, 3],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 1,
+			"style": "brewery"
+		},
+		{
+			"at": [44.6, 3.4],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 1,
+			"style": "estate"
+		},
+		{
+			"at": [44.8, 7.8],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [45.4, 12.6],
+			"size": [3.1, 2.4],
+			"face": "y",
+			"storeys": 3,
+			"style": "ryokan"
+		},
+		{
+			"at": [6, 4.3],
+			"size": [3.4, 2.5],
+			"face": "y",
+			"storeys": 1,
+			"style": "thatch"
+		},
+		{
+			"at": [10.3, 4.3],
+			"size": [3.0, 2.5],
+			"face": "y",
+			"storeys": 2,
+			"style": "kura"
+		},
+		{
+			"at": [14.4, 4.3],
+			"size": [3.4, 2.5],
+			"face": "y",
+			"storeys": 1,
+			"style": "brewery"
+		}
 	],
 	"stalls": [
 		{ "at": [27.4, 13.2], "kind": "stall", "face": 1 },
@@ -469,9 +827,57 @@
 		{ "kind": "willow", "at": [6.6, 28.4], "scale": 1 },
 		{ "kind": "willow", "at": [16.4, 27.6], "scale": 0.9 }
 	],
-	"bamboo": [[17.3, 18.6, 20.4, 20.9], [27.9, 24.9, 31, 26.7]],
-	"gardens": [[11.6, 37.7, 16.4, 41.2], [22, 38.4, 25, 41.6]],
-	"lampPosts": [[10.6, 17.8], [13.6, 17.8], [16.8, 17.8], [19.8, 17.8], [6.6, 19.5], [6.6, 23], [6.6, 27], [6.6, 31], [2.6, 34.5], [7.8, 34.5], [12.4, 34.5], [16.6, 34.5], [21, 34.5], [24.6, 34.5], [29.4, 38.1], [33, 38.1], [36.6, 38.1], [43.1, 21.6], [43.1, 23.4], [43.1, 32.6], [43.1, 38], [27.2, 15.9], [32.4, 15.9], [35.8, 15.9], [39.2, 15.9], [27.4, 29], [24.6, 32.6], [24.4, 28.4], [40.2, 21.8], [40.2, 26.2], [38.3, 3], [38.3, 7], [41, 6], [27, 44], [33, 44], [41.6, 44], [19, 37], [19, 42.8], [26.3, 16.6], [28.6, 20.6], [31.6, 21.2]],
+	"bamboo": [
+		[17.3, 18.6, 20.4, 20.9],
+		[27.9, 24.9, 31, 26.7]
+	],
+	"gardens": [
+		[11.6, 37.7, 16.4, 41.2],
+		[22, 38.4, 25, 41.6]
+	],
+	"lampPosts": [
+		[10.6, 17.8],
+		[13.6, 17.8],
+		[16.8, 17.8],
+		[19.8, 17.8],
+		[6.6, 19.5],
+		[6.6, 23],
+		[6.6, 27],
+		[6.6, 31],
+		[2.6, 34.5],
+		[7.8, 34.5],
+		[12.4, 34.5],
+		[16.6, 34.5],
+		[21, 34.5],
+		[24.6, 34.5],
+		[29.4, 38.1],
+		[33, 38.1],
+		[36.6, 38.1],
+		[43.1, 21.6],
+		[43.1, 23.4],
+		[43.1, 32.6],
+		[43.1, 38],
+		[27.2, 15.9],
+		[32.4, 15.9],
+		[35.8, 15.9],
+		[39.2, 15.9],
+		[27.4, 29],
+		[24.6, 32.6],
+		[24.4, 28.4],
+		[40.2, 21.8],
+		[40.2, 26.2],
+		[38.3, 3],
+		[38.3, 7],
+		[41, 6],
+		[27, 44],
+		[33, 44],
+		[41.6, 44],
+		[19, 37],
+		[19, 42.8],
+		[26.3, 16.6],
+		[28.6, 20.6],
+		[31.6, 21.2]
+	],
 	"lawns": [
 		{ "at": [18.8, 29.5], "radius": 1.2 },
 		{ "at": [15, 29.8], "radius": 1.1 },
@@ -485,71 +891,401 @@
 		{ "kind": "carp", "at": [42.4, 39.6] }
 	],
 	"activities": [
-		{ "pose": "fish", "when": "any", "at": [46.05, 25.1], "look": [47.5, 25.1] },
-		{ "pose": "fish", "when": "any", "at": [46.05, 35.6], "look": [47.5, 35.6] },
-		{ "pose": "fish", "when": "any", "at": [34.9, 16.15], "look": [34.9, 18] },
+		{
+			"pose": "fish",
+			"when": "any",
+			"at": [46.05, 25.1],
+			"look": [47.5, 25.1]
+		},
+		{
+			"pose": "fish",
+			"when": "any",
+			"at": [46.05, 35.6],
+			"look": [47.5, 35.6]
+		},
+		{
+			"pose": "fish",
+			"when": "any",
+			"at": [34.9, 16.15],
+			"look": [34.9, 18]
+		},
 		{ "pose": "fish", "when": "any", "at": [9.6, 28.3], "look": [10, 26] },
-		{ "pose": "pray", "when": "any", "at": [35.3, 10.0], "look": [35.5, 7] },
-		{ "pose": "pray", "when": "any", "at": [36.3, 10.0], "look": [36.1, 7] },
+		{
+			"pose": "pray",
+			"when": "any",
+			"at": [35.3, 10.0],
+			"look": [35.5, 7]
+		},
+		{
+			"pose": "pray",
+			"when": "any",
+			"at": [36.3, 10.0],
+			"look": [36.1, 7]
+		},
 		{ "pose": "pray", "when": "any", "at": [23, 4.75], "look": [23, 2.5] },
-		{ "pose": "pray", "when": "any", "at": [24.1, 4.6], "look": [23.4, 2.5] },
-		{ "pose": "juggle", "when": "night", "at": [26.6, 25.0], "look": [28, 27.5] },
-		{ "pose": "play", "when": "night", "at": [23.4, 25.0], "look": [22.5, 27.5] },
-		{ "pose": "play", "when": "night", "at": [32.3, 9.95], "look": [32.3, 13] },
-		{ "pose": "spark", "when": "night", "at": [8.2, 27.7], "look": [11.2, 23.4], "season": "summer" },
-		{ "pose": "spark", "when": "night", "at": [14.3, 27.9], "look": [11.2, 23.4], "season": "summer" },
-		{ "pose": "spark", "when": "night", "at": [14.9, 27.2], "look": [11.2, 23.4], "season": "summer" },
-		{ "pose": "sit", "when": "any", "at": [44.5, 15.3], "look": [45.2, 15.3] },
-		{ "pose": "sit", "when": "any", "at": [45.9, 15.3], "look": [45.2, 15.3] },
-		{ "pose": "feed", "when": "day", "at": [6.8, 25.9], "look": [11.2, 23.4] },
-		{ "pose": "feed", "when": "day", "at": [14.9, 27.1], "look": [11.2, 23.4] },
+		{
+			"pose": "pray",
+			"when": "any",
+			"at": [24.1, 4.6],
+			"look": [23.4, 2.5]
+		},
+		{
+			"pose": "juggle",
+			"when": "night",
+			"at": [26.6, 25.0],
+			"look": [28, 27.5]
+		},
+		{
+			"pose": "play",
+			"when": "night",
+			"at": [23.4, 25.0],
+			"look": [22.5, 27.5]
+		},
+		{
+			"pose": "play",
+			"when": "night",
+			"at": [32.3, 9.95],
+			"look": [32.3, 13]
+		},
+		{
+			"pose": "spark",
+			"when": "night",
+			"at": [8.2, 27.7],
+			"look": [11.2, 23.4],
+			"season": "summer"
+		},
+		{
+			"pose": "spark",
+			"when": "night",
+			"at": [14.3, 27.9],
+			"look": [11.2, 23.4],
+			"season": "summer"
+		},
+		{
+			"pose": "spark",
+			"when": "night",
+			"at": [14.9, 27.2],
+			"look": [11.2, 23.4],
+			"season": "summer"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [44.5, 15.3],
+			"look": [45.2, 15.3]
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [45.9, 15.3],
+			"look": [45.2, 15.3]
+		},
+		{
+			"pose": "feed",
+			"when": "day",
+			"at": [6.8, 25.9],
+			"look": [11.2, 23.4]
+		},
+		{
+			"pose": "feed",
+			"when": "day",
+			"at": [14.9, 27.1],
+			"look": [11.2, 23.4]
+		},
 		{ "pose": "sweep", "when": "day", "at": [14, 11.5], "look": [16, 12] },
-		{ "pose": "sweep", "when": "day", "at": [28.2, 11.4], "look": [30, 12] },
-		{ "pose": "sweep", "when": "day", "at": [24.2, 26.5], "look": [26, 27] },
+		{
+			"pose": "sweep",
+			"when": "day",
+			"at": [28.2, 11.4],
+			"look": [30, 12]
+		},
+		{
+			"pose": "sweep",
+			"when": "day",
+			"at": [24.2, 26.5],
+			"look": [26, 27]
+		},
 		{ "pose": "sweep", "when": "day", "at": [33, 39.5], "look": [35, 40] },
-		{ "pose": "sweep", "when": "day", "at": [12.4, 35.6], "look": [14, 36] },
-		{ "pose": "sweep", "when": "day", "at": [41.5, 24.6], "look": [42, 27] },
+		{
+			"pose": "sweep",
+			"when": "day",
+			"at": [12.4, 35.6],
+			"look": [14, 36]
+		},
+		{
+			"pose": "sweep",
+			"when": "day",
+			"at": [41.5, 24.6],
+			"look": [42, 27]
+		},
 		{ "pose": "dig", "when": "day", "at": [17.0, 39], "look": [15, 39] },
 		{ "pose": "dig", "when": "day", "at": [17.0, 40.4], "look": [15, 40] },
 		{ "pose": "dig", "when": "day", "at": [25.4, 40], "look": [24, 40] },
-		{ "pose": "hang", "when": "day", "at": [5.6, 40.2], "look": [5.6, 39.6] },
-		{ "pose": "hang", "when": "day", "at": [6.5, 40.2], "look": [6.5, 39.6] },
-		{ "pose": "taichi", "when": "day", "at": [34.6, 25.4], "look": [36.6, 28.4] },
-		{ "pose": "taichi", "when": "day", "at": [36, 26.5], "look": [38, 29.5] },
-		{ "pose": "taichi", "when": "day", "at": [37.4, 25.4], "look": [39.4, 28.4] },
-		{ "pose": "taichi", "when": "day", "at": [34.1, 23.6], "look": [36.1, 26.6] },
-		{ "pose": "taichi", "when": "day", "at": [37.9, 23.6], "look": [39.9, 26.6] },
-		{ "pose": "chase", "when": "day", "at": [28, 22.8], "look": [25, 22.8] },
-		{ "pose": "chase", "when": "day", "at": [23.5, 25.398], "look": [25, 22.8] },
-		{ "pose": "chase", "when": "day", "at": [23.5, 20.202], "look": [25, 22.8] },
-		{ "pose": "kite", "when": "day", "at": [33, 11.3], "look": [36, 14.3], "season": "spring autumn" },
-		{ "pose": "kite", "when": "day", "at": [12.6, 11.2], "look": [15.6, 14.2], "season": "spring autumn" },
-		{ "pose": "sit", "when": "any", "at": [18.0, 29.75], "look": [18.8, 29.5], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [18.0, 29.75], "look": [18.8, 29.5], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [18.0, 29.75], "look": [18.8, 29.5], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [19.6, 29.75], "look": [18.8, 29.5], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [19.6, 29.75], "look": [18.8, 29.5], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [19.6, 29.75], "look": [18.8, 29.5], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [14.2, 30.05], "look": [15, 29.8], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [14.2, 30.05], "look": [15, 29.8], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [14.2, 30.05], "look": [15, 29.8], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [15.8, 30.05], "look": [15, 29.8], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [15.8, 30.05], "look": [15, 29.8], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [15.8, 30.05], "look": [15, 29.8], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [42.3, 41.15], "look": [43.1, 40.9], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [42.3, 41.15], "look": [43.1, 40.9], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [42.3, 41.15], "look": [43.1, 40.9], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [43.9, 41.15], "look": [43.1, 40.9], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [43.9, 41.15], "look": [43.1, 40.9], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [43.9, 41.15], "look": [43.1, 40.9], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [43.4, 10.45], "look": [44.2, 10.2], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [43.4, 10.45], "look": [44.2, 10.2], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [43.4, 10.45], "look": [44.2, 10.2], "season": "winter" },
-		{ "pose": "sit", "when": "any", "at": [45.0, 10.45], "look": [44.2, 10.2], "season": "spring summer" },
-		{ "pose": "warm", "when": "any", "at": [45.0, 10.45], "look": [44.2, 10.2], "season": "autumn" },
-		{ "pose": "pat", "when": "any", "at": [45.0, 10.45], "look": [44.2, 10.2], "season": "winter" },
-		{ "pose": "throw", "when": "any", "at": [33.6, 42.6], "look": [37, 42.6], "season": "winter" },
-		{ "pose": "throw", "when": "any", "at": [37, 42.6], "look": [33.6, 42.6], "season": "winter" }
+		{
+			"pose": "hang",
+			"when": "day",
+			"at": [5.6, 40.2],
+			"look": [5.6, 39.6]
+		},
+		{
+			"pose": "hang",
+			"when": "day",
+			"at": [6.5, 40.2],
+			"look": [6.5, 39.6]
+		},
+		{
+			"pose": "taichi",
+			"when": "day",
+			"at": [34.6, 25.4],
+			"look": [36.6, 28.4]
+		},
+		{
+			"pose": "taichi",
+			"when": "day",
+			"at": [36, 26.5],
+			"look": [38, 29.5]
+		},
+		{
+			"pose": "taichi",
+			"when": "day",
+			"at": [37.4, 25.4],
+			"look": [39.4, 28.4]
+		},
+		{
+			"pose": "taichi",
+			"when": "day",
+			"at": [34.1, 23.6],
+			"look": [36.1, 26.6]
+		},
+		{
+			"pose": "taichi",
+			"when": "day",
+			"at": [37.9, 23.6],
+			"look": [39.9, 26.6]
+		},
+		{
+			"pose": "chase",
+			"when": "day",
+			"at": [28, 22.8],
+			"look": [25, 22.8]
+		},
+		{
+			"pose": "chase",
+			"when": "day",
+			"at": [23.5, 25.398],
+			"look": [25, 22.8]
+		},
+		{
+			"pose": "chase",
+			"when": "day",
+			"at": [23.5, 20.202],
+			"look": [25, 22.8]
+		},
+		{
+			"pose": "kite",
+			"when": "day",
+			"at": [33, 11.3],
+			"look": [36, 14.3],
+			"season": "spring autumn"
+		},
+		{
+			"pose": "kite",
+			"when": "day",
+			"at": [12.6, 11.2],
+			"look": [15.6, 14.2],
+			"season": "spring autumn"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [18.0, 29.75],
+			"look": [18.8, 29.5],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [18.0, 29.75],
+			"look": [18.8, 29.5],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [18.0, 29.75],
+			"look": [18.8, 29.5],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [19.6, 29.75],
+			"look": [18.8, 29.5],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [19.6, 29.75],
+			"look": [18.8, 29.5],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [19.6, 29.75],
+			"look": [18.8, 29.5],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [14.2, 30.05],
+			"look": [15, 29.8],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [14.2, 30.05],
+			"look": [15, 29.8],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [14.2, 30.05],
+			"look": [15, 29.8],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [15.8, 30.05],
+			"look": [15, 29.8],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [15.8, 30.05],
+			"look": [15, 29.8],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [15.8, 30.05],
+			"look": [15, 29.8],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [42.3, 41.15],
+			"look": [43.1, 40.9],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [42.3, 41.15],
+			"look": [43.1, 40.9],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [42.3, 41.15],
+			"look": [43.1, 40.9],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [43.9, 41.15],
+			"look": [43.1, 40.9],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [43.9, 41.15],
+			"look": [43.1, 40.9],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [43.9, 41.15],
+			"look": [43.1, 40.9],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [43.4, 10.45],
+			"look": [44.2, 10.2],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [43.4, 10.45],
+			"look": [44.2, 10.2],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [43.4, 10.45],
+			"look": [44.2, 10.2],
+			"season": "winter"
+		},
+		{
+			"pose": "sit",
+			"when": "any",
+			"at": [45.0, 10.45],
+			"look": [44.2, 10.2],
+			"season": "spring summer"
+		},
+		{
+			"pose": "warm",
+			"when": "any",
+			"at": [45.0, 10.45],
+			"look": [44.2, 10.2],
+			"season": "autumn"
+		},
+		{
+			"pose": "pat",
+			"when": "any",
+			"at": [45.0, 10.45],
+			"look": [44.2, 10.2],
+			"season": "winter"
+		},
+		{
+			"pose": "throw",
+			"when": "any",
+			"at": [33.6, 42.6],
+			"look": [37, 42.6],
+			"season": "winter"
+		},
+		{
+			"pose": "throw",
+			"when": "any",
+			"at": [37, 42.6],
+			"look": [33.6, 42.6],
+			"season": "winter"
+		}
 	],
-	"parade": [[7.6, 11], [30.2, 11], [30.2, 20.2], [25, 26.6], [21.2, 22.8], [24, 18.9], [8.2, 16], [7.6, 11]]
+	"parade": [
+		[7.6, 11],
+		[30.2, 11],
+		[30.2, 20.2],
+		[25, 26.6],
+		[21.2, 22.8],
+		[24, 18.9],
+		[8.2, 16],
+		[7.6, 11]
+	]
 }
