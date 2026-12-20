@@ -46,6 +46,17 @@ for (const l of [...map.lawns, ...map.props.map((p) => ({ at: p.at, radius: 0.5 
 	for (const b of boxes) need(Math.abs(l.at[0] - b.at[0]) > b.w / 2 + l.radius * 0.8 || Math.abs(l.at[1] - b.at[1]) > b.d / 2 + l.radius * 0.8, `lawn or prop ${l.at} touches ${b.id}`);
 	for (const n of L.nodes) need(Math.hypot(n.x - l.at[0], n.y - l.at[1]) > l.radius * 0.8, `lawn or prop ${l.at} is on a path`);
 }
+for (const a of map.activities) {
+	need(!L.inWater(...a.at), `${a.pose} spot ${a.at} is in water`);
+	for (const b of boxes) need(Math.abs(a.at[0] - b.at[0]) > b.w / 2 || Math.abs(a.at[1] - b.at[1]) > b.d / 2, `${a.pose} spot ${a.at} is inside ${b.id}`);
+	const n = L.nodes[L.nearest(...a.at)];
+	for (let k = 0; k <= 4; k++) {
+		const x = n.x + ((a.at[0] - n.x) * k) / 4, y = n.y + ((a.at[1] - n.y) * k) / 4;
+		need(!L.inWater(x, y) || L.bridgeAt(x, y), `walk to ${a.pose} spot ${a.at} crosses water`);
+		for (const b of boxes) need(Math.abs(x - b.at[0]) > b.w / 2 - 0.05 || Math.abs(y - b.at[1]) > b.d / 2 - 0.05, `walk to ${a.pose} spot ${a.at} goes through ${b.id}`);
+	}
+}
+for (let i = 1; i < map.parade.length; i++) need(L.route(map.parade[i - 1], map.parade[i]), `parade is cut at ${map.parade[i]}`);
 for (const s of map.stalls) for (const d of map.districts) need(L.route(s.at, d.focus), `no walk from ${s.at} to ${d.id}`);
 
 // ---------- drawing ----------
@@ -72,6 +83,7 @@ const col = { cherry: "#e79ac0", maple: "#d0552a", pine: "#2f5a38", green: "#6a8
 for (const t of map.trees) { const [a, b] = P(...t.at).split(","); out.push(`<circle cx="${a}" cy="${b}" r="${(t.kind === "cherry" ? 20 : 11) * t.scale}" fill="${col[t.kind]}" fill-opacity=".85"/>`); }
 for (const p of map.lampPosts) { const [a, b] = P(...p).split(","); out.push(`<circle cx="${a}" cy="${b}" r="3.5" fill="#ffc43d"/>`); }
 for (const l of map.lawns) out.push(poly(circ(l.at, l.radius), 'fill="#8a9a4a"'));
+for (const a of map.activities) { const [x, y] = P(...a.at).split(","); out.push(`<circle cx="${x}" cy="${y}" r="3" fill="${a.when === "day" ? "#83a598" : a.when === "night" ? "#d3869b" : "#b8bb26"}"/>`); }
 const names = { castle: "Castle", pagoda: "Pagoda", teahouse: "Teahouse", festival_tower: "Festival tower", dance_stage: "Dance circle", shrine: "Shrine", corner_shop: "Corner teahouse" };
 for (const l of map.landmarks) out.push(text(...l.at, names[l.id]));
 for (const d of map.districts) out.push(text(d.focus[0] + 0.7, d.focus[1] + 0.7, `→ ${d.label}`, 12, "#8ec07c"));

@@ -374,6 +374,25 @@ export function createCityScene(czRoot) {
 		g.fillStyle = "#fbf1c7";
 		g.fillRect(40, 38, 16, 16);
 	});
+	icon("note", (g) => {
+		g.fillStyle = "#8ec07c";
+		g.strokeStyle = "#8ec07c";
+		g.lineWidth = 6;
+		for (const x of [34, 62]) {
+			g.beginPath();
+			g.ellipse(x - 6, 66, 9, 7, -0.4, 0, 7);
+			g.fill();
+			g.beginPath();
+			g.moveTo(x, 64);
+			g.lineTo(x, 28);
+			g.stroke();
+		}
+		g.lineWidth = 9;
+		g.beginPath();
+		g.moveTo(34, 30);
+		g.lineTo(62, 28);
+		g.stroke();
+	});
 	icon("coin", (g) => {
 		dot(g, "#fabd2f", 48, 48, 24);
 		dot(g, "#b57614", 48, 48, 15);
@@ -2807,6 +2826,43 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				Z(y),
 			);
 	}
+	// washing lines and a shogi table
+	for (const { kind, at: p } of map.props) {
+		const o = at(p);
+		if (kind === "laundry") {
+			for (const s of [-0.85, 0.85])
+				add(
+					stat,
+					cylG(0.03, 0.04, 1.3, 6),
+					M.woodD,
+					o.x + s,
+					0.65,
+					o.z,
+				);
+			add(stat, boxG(1.7, 0.02, 0.02), M.woodL, o.x, 1.24, o.z);
+			[0xd8d2c2, 0x4a6f9c, 0xb8483a, 0xd8d2c2].forEach((c, i) =>
+				add(
+					stat,
+					boxG(0.3, i % 2 ? 0.5 : 0.62, 0.02),
+					std(c),
+					o.x - 0.6 + i * 0.4,
+					i % 2 ? 0.97 : 0.91,
+					o.z,
+				),
+			);
+		} else if (kind === "shogi") {
+			add(stat, boxG(0.5, 0.28, 0.5), M.woodL, o.x, 0.14, o.z);
+			for (let i = 0; i < 9; i++)
+				add(
+					stat,
+					boxG(0.05, 0.03, 0.06),
+					M.white,
+					o.x - 0.16 + (i % 3) * 0.16,
+					0.3,
+					o.z - 0.16 + ((i / 3) | 0) * 0.16,
+				);
+		}
+	}
 	// vegetable gardens
 	for (const [x0, y0, x1, y1] of map.gardens) {
 		for (let y = y0 + 0.4; y < y1 - 0.2; y += 0.55) {
@@ -3104,6 +3160,21 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	};
 	const roofGeo = prismRoof(2.55, 2.25, 0.78);
 	const M_INT = new THREE.MeshBasicMaterial({ color: 0x000000 });
+	const M_CLOSED = new THREE.MeshStandardMaterial({
+		roughness: 0.9,
+		map: canvasTex(160, 68, (g) => {
+			g.fillStyle = "#c9a56c";
+			g.fillRect(0, 0, 160, 68);
+			g.strokeStyle = "#4a3220";
+			g.lineWidth = 6;
+			g.strokeRect(3, 3, 154, 62);
+			g.fillStyle = "#3a2416";
+			g.font = 'bold 30px "Cascadia Code", ui-monospace, monospace';
+			g.textAlign = "center";
+			g.textBaseline = "middle";
+			g.fillText("CLOSED", 80, 36);
+		}),
+	});
 	const dashTex = canvasTex(128, 96, (g) => {
 		g.strokeStyle = "#fff";
 		g.lineWidth = 5;
@@ -3340,7 +3411,18 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		badge.scale.setScalar(0);
 		badge.position.set(0.42, iconY + 0.26, 0);
 		g.add(badge);
-		return { g, lampAt, nMat, vendor, iconS, badge, hit, iconY };
+		const sign = new THREE.Mesh(
+			new THREE.PlaneGeometry(0.62, 0.26),
+			M_CLOSED,
+		);
+		sign.position.set(
+			0,
+			kind === "cart" ? 0.62 : 1.0,
+			kind === "stall" ? 0.74 : kind === "cart" ? 0.45 : 0.86,
+		);
+		sign.visible = false;
+		g.add(sign);
+		return { g, lampAt, nMat, vendor, iconS, badge, hit, iconY, sign };
 	}
 
 	const ringGeo = new THREE.RingGeometry(0.15, 0.21, 32, 1);
@@ -4491,7 +4573,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	const charMat = charMaterial(false),
 		faceMat = charMaterial(true);
-	const CHAR_MAX = 170,
+	const CHAR_MAX = 200,
 		PARTS = [];
 	function partMesh(geo, mat = charMat, max = CHAR_MAX) {
 		const g = geo.clone(),
@@ -4833,6 +4915,92 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				.put(CYL(0.046, 0.046, 0.006, 12), 0x86a33f, [0, 0.056, 0.05])
 				.geo(),
 		),
+		broom: partMesh(
+			kit()
+				.put(
+					CYL(0.014, 0.014, 0.72, 5),
+					0xb08a5a,
+					[0, 0.1, 0.06],
+					[-0.16, 0, 0],
+				)
+				.put(
+					CONE(0.085, 0.24, 8),
+					0xcaa35c,
+					[0, -0.3, 0.12],
+					[-0.16, 0, 0],
+				)
+				.geo(),
+			charMat,
+			40,
+		),
+		hoe: partMesh(
+			kit()
+				.put(
+					CYL(0.014, 0.014, 0.7, 5),
+					0x8a6a44,
+					[0, 0.12, 0.1],
+					[0.5, 0, 0],
+				)
+				.put(
+					BOX(0.16, 0.025, 0.12),
+					0x6a6e76,
+					[0, 0.42, 0.3],
+					[0.5, 0, 0],
+				)
+				.geo(),
+			charMat,
+			20,
+		),
+		rod: partMesh(
+			kit()
+				.aim(
+					CYL(0.006, 0.014, 1.25, 5),
+					0x9a7a3c,
+					[0, 0.38, 0.5],
+					[0, 0.6, 0.8],
+				)
+				.put(CYL(0.003, 0.003, 1.35, 3), 0xd8e4ea, [0, 0.2, 1.0])
+				.put(SPH(0.035, 8, 6), 0xd8322a, [0, -0.46, 1.0], Z3, 1, 0.4)
+				.geo(),
+			charMat,
+			16,
+		),
+		flute: partMesh(
+			kit()
+				.put(
+					CYL(0.016, 0.016, 0.42, 6),
+					0xc9a26d,
+					[-0.1, 0.06, 0.08],
+					[0, 0, HALF],
+				)
+				.geo(),
+			charMat,
+			16,
+		),
+		spark: partMesh(
+			kit()
+				.put(
+					CYL(0.006, 0.006, 0.3, 4),
+					0xd8322a,
+					[0, 0.02, 0.14],
+					[1, 0, 0],
+				)
+				.put(SPH(0.035, 8, 6), 0xffd080, [0, -0.06, 0.27], Z3, 1, 2)
+				.geo(),
+			charMat,
+			16,
+		),
+		crate: partMesh(
+			kit()
+				.put(BOX(0.36, 0.24, 0.28), 0xa8804e, [-0.16, 0.1, 0.16])
+				.put(BOX(0.37, 0.03, 0.29), 0x6a4a2e, [-0.16, 0.16, 0.16])
+				.put(SPH(0.06, 8, 6), 0xd8552a, [-0.24, 0.24, 0.16])
+				.put(SPH(0.06, 8, 6), 0x7aa040, [-0.1, 0.24, 0.12])
+				.put(SPH(0.06, 8, 6), 0xe0a030, [-0.14, 0.24, 0.22])
+				.geo(),
+			charMat,
+			40,
+		),
 		stick: partMesh(
 			kit()
 				.aim(
@@ -4874,6 +5042,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		candy: "cotton candy",
 		dance: "a dance",
 		release: "a river lantern",
+		stroll: "a stroll",
+		act: "some fun",
+		deliver: "to help out",
 	};
 	const PROP_NAME = {
 		tea: "a cup of tea",
@@ -4882,6 +5053,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		taiyaki: "a taiyaki",
 		fishbag: "a goldfish",
 		candy: "cotton candy",
+		crate: "a crate of supplies",
+		broom: "a broom",
+		hoe: "a hoe",
+		rod: "a fishing rod",
+		flute: "a bamboo flute",
+		spark: "a sparkler",
 	};
 
 	// ---- characters ----
@@ -5084,6 +5261,132 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			EXF = 1;
 		}
 	}
+	function actPose(C, t, dt) {
+		const P = PO,
+			k = C.actT || 0;
+		idlePose(C, t, dt);
+		P.hy *= 0.3;
+		switch (C.act.pose) {
+			case "sweep": {
+				const s = Math.sin(k * 4.4);
+				P.aLx = P.aRx = -0.85 + s * 0.35;
+				P.aLz = 0.15;
+				P.aRz = -0.1;
+				P.sw = s * 0.07;
+				P.hp = 0.16;
+				break;
+			}
+			case "dig": {
+				const s = Math.max(0, Math.sin(k * 3.2));
+				P.aLx = P.aRx = -0.7 - s * 1.5;
+				P.ln = 0.22 - s * 0.2;
+				P.hp = 0.15;
+				break;
+			}
+			case "fish":
+				P.aRx = -1.1 + (C.happyT > 0 ? -0.5 : Math.sin(k * 1.3) * 0.05);
+				P.aLx = -0.8;
+				break;
+			case "pray": {
+				// two bows, two claps, then a quiet wish
+				const b =
+						k < 3
+							? Math.abs(Math.sin((k / 3) * Math.PI * 2))
+							: k > 7
+								? 0.6
+								: 0,
+					c =
+						k > 3 && k < 4.2
+							? Math.abs(Math.sin((k - 3) * 5.2))
+							: 0;
+				P.ln = b * 0.5;
+				P.hp = b * 0.3 + (k > 4 ? 0.18 : 0);
+				P.aLx = P.aRx = k > 3 ? -1.35 : -0.2;
+				P.aLz = 0.32 - c * 0.5;
+				P.aRz = -0.32 + c * 0.5;
+				if (k > 4) EXF = 1;
+				break;
+			}
+			case "taichi": {
+				const s = T * 0.9;
+				P.aLz = -1.35 + Math.sin(s) * 0.75;
+				P.aRz = 1.35 + Math.sin(s) * 0.75;
+				P.aLx = P.aRx = Math.cos(s) * 0.5 - 0.3;
+				P.sw = Math.sin(s) * 0.1;
+				P.sy = 0.95 + Math.cos(s * 2) * 0.03;
+				P.hy = Math.sin(s) * 0.4;
+				break;
+			}
+			case "juggle": {
+				const s = Math.sin(k * 10.6);
+				P.aLx = -1.15 + s * 0.35;
+				P.aRx = -1.15 - s * 0.35;
+				P.hp = -0.22;
+				P.by += Math.abs(s) * 0.02;
+				EXF = 2;
+				break;
+			}
+			case "play":
+				P.aRx = -1.6;
+				P.aLx = -1.5;
+				P.aLz = 0.35;
+				P.aRz = -0.1;
+				P.sw = Math.sin(k * 2.4) * 0.1;
+				P.hr = Math.sin(k * 2.4) * 0.12;
+				EXF = 1;
+				break;
+			case "spark":
+				sitPose(C, t, dt, 0);
+				P.aRx = -1.1;
+				EXF = 2;
+				break;
+			case "sit":
+				sitPose(C, t, dt, 0);
+				break;
+			case "hang": {
+				const s = Math.sin(k * 2);
+				P.aLz = -2.5 + s * 0.2;
+				P.aRz = 2.5 + s * 0.2;
+				P.hp = -0.2;
+				break;
+			}
+			case "feed":
+				P.aRx = -0.9 - Math.max(0, Math.sin(k * 3)) * 0.8;
+				P.hp = 0.2;
+				break;
+			case "chase":
+				gaitPose(C, t);
+				P.ln += 0.12;
+				P.aLx -= 0.6;
+				P.aRx -= 0.6;
+				EXF = 2;
+				break;
+			case "kite":
+				P.aRz = 2.2 + Math.sin(k * 1.6) * 0.15;
+				P.aRx = -0.4;
+				P.hp = -0.3;
+				EXF = 2;
+				break;
+			case "warm":
+				P.aLx = P.aRx = -1.05 + Math.sin(k * 2.2) * 0.1;
+				P.hp = 0.12;
+				EXF = 2;
+				break;
+			case "pat": {
+				const s = Math.sin(k * 7);
+				P.aLx = -1.25 + s * 0.3;
+				P.aRx = -1.25 - s * 0.3;
+				P.hp = 0.1;
+				EXF = 2;
+				break;
+			}
+			case "throw":
+				P.aRx = C.fxT > 0.35 ? -0.4 : -2.9 + C.fxT * 2;
+				P.by += C.fxT < 0.2 ? 0.05 : 0;
+				EXF = 2;
+				break;
+		}
+	}
 	function wavePose(C) {
 		PO.aRz = 2.5 + Math.sin(T * 11) * 0.32;
 		PO.aRx = -0.2;
@@ -5128,6 +5431,14 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				P.hp = 0.2;
 				P.hy = 0;
 				P.by = Math.abs(k) * 0.015;
+			} else if (NF < 0.3 && Math.sin(t * 0.35) > -0.2) {
+				// closed: wiping down the counter and prepping for tonight
+				const k = Math.sin(t * 5);
+				P.aRx = -1.15;
+				P.aRz = 0.1 + k * 0.45;
+				P.aLx = -0.5;
+				P.hp = 0.24;
+				P.hy = k * 0.12;
 			} else if ((C.waveT -= dt) < 0) {
 				wavePose(C);
 				if (C.waveT < -1.5) C.waveT = rand(5, 11);
@@ -5156,6 +5467,21 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}
 		} else if (kind === "ferry") {
 			idlePose(C, t, dt);
+		} else if (kind === "bearer") {
+			gaitPose(C, t);
+			if (C.carry) {
+				// inner arm up on the shrine's pole
+				if (C.carry < 0) {
+					P.aRz = 1.9;
+					P.aRx = -0.5;
+				} else {
+					P.aLz = -1.9;
+					P.aLx = -0.5;
+				}
+			}
+			EXF = 2;
+		} else if (st === "act") {
+			actPose(C, t, dt);
 		} else if (C.moving) gaitPose(C, t);
 		else if (st === "dance") dancePose(C);
 		else if (st === "rest" || st === "ride")
@@ -5734,6 +6060,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		s.badge.scale.setScalar(lerp(s.badge.scale.x, bs, Math.min(1, dt * 8)));
 		s.badge.position.y = s.iconY + 0.3 + bobY;
 		s.nMat.emissiveIntensity = 0.22 * NF + hv * 2;
+		s.sign.visible = cycT > NIGHT_END + 6 && cycT < CYCLE - 6;
 	}
 	function finishSale(s) {
 		const S = s.busy,
@@ -6231,6 +6558,476 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		smokeG.dirty();
 	}
 
+	// ---------- activity spots: things to do besides shopping, by night and by day (map.json "activities") ----------
+	const acts = map.activities.map((a, id) => ({
+		...a,
+		id,
+		p: at(a.at),
+		yaw: Math.atan2(a.look[0] - a.at[0], a.look[1] - a.at[1]),
+		taken: null,
+	}));
+	acts.forEach((a) => (a.p.y = layout.heightAt(...a.at)));
+	const ACT = {
+		// pose: [seconds, what the spotlight says, prop in hand]
+		fish: [16, 28, "fishing for carp", "rod"],
+		pray: [8, 13, "making a wish at the shrine", null],
+		juggle: [18, 28, "juggling for the crowd", null],
+		play: [18, 30, "playing the flute", "flute"],
+		spark: [12, 20, "lighting a sparkler", "spark"],
+		sit: [12, 22, "having a quiet break", "tea"],
+		feed: [10, 16, "feeding the koi", null],
+		sweep: [12, 20, "sweeping the street", "broom"],
+		dig: [14, 24, "tending the vegetables", "hoe"],
+		hang: [10, 16, "hanging out the washing", null],
+		taichi: [22, 34, "doing morning exercises", null],
+		chase: [12, 20, "playing tag on the plaza", null],
+		kite: [18, 30, "flying a kite", null],
+		warm: [10, 18, "roasting sweet potatoes", null],
+		pat: [10, 16, "building a snowman", null],
+		throw: [12, 20, "in a snowball fight", null],
+	};
+	const isDay = () => cycT > NIGHT_END + 4 && cycT < CYCLE - 8;
+	const actOpen = (a) =>
+		!a.taken &&
+		(a.when === "any" || (a.when === "day" ? isDay() : NF > 0.8)) &&
+		(!a.season || a.season.includes(SEASONS[season.i].name));
+	function startAct(S) {
+		const open = acts.filter(actOpen);
+		if (!open.length) return false;
+		const a = pick(open);
+		a.taken = S;
+		S.act = a;
+		if (S.bubble) S.bubbleT = Math.min(S.bubbleT, 0.3);
+		routeTo(S, a.p);
+		S.next = "act";
+		return true;
+	}
+	function beginAct(S) {
+		const [lo, hi, , prop] = ACT[S.act.pose];
+		S.state = "act";
+		S.t = rand(lo, hi);
+		S.actT = 0;
+		S.fxT = 1;
+		S.sitY = 0;
+		S.keep = S.prop;
+		if (prop) {
+			S.prop = prop;
+			S.propT = 1e9;
+		}
+		if (S.act.pose === "chase")
+			S.ang = Math.atan2(
+				S.root.position.z - PLAZA.z,
+				S.root.position.x - PLAZA.x,
+			);
+		if (S.act.pose === "kite") S.kite = kites.find((k) => !k.S) || null;
+		if (S.kite) S.kite.S = S;
+	}
+	function endAct(S) {
+		if (!S.act) return;
+		if (S.state === "act") S.prop = S.keep || null;
+		if (S.kite) S.kite.S = null;
+		S.kite = null;
+		S.act.taken = null;
+		S.act = null;
+	}
+
+	// small bright balls: juggling and snowballs
+	const BALLS = 40,
+		ballMesh = new THREE.InstancedMesh(
+			new THREE.SphereGeometry(0.07, 8, 6),
+			new THREE.MeshBasicMaterial(),
+			BALLS,
+		),
+		snowballs = [];
+	ballMesh.setColorAt(0, new THREE.Color(1, 1, 1));
+	ballMesh.frustumCulled = false;
+	ballMesh.count = 0;
+	scene.add(ballMesh);
+	const ballC = [0xffb030, 0xff6a3a, 0x8ec07c, 0xf5b8c8].map(
+		(c) => new THREE.Color(c),
+	);
+	const white = new THREE.Color(0.85, 0.92, 1);
+	let ballN = 0;
+	function ball(x, y, z, c, s = 1) {
+		if (ballN >= BALLS) return;
+		tmpM.makeScale(s, s, s).setPosition(x, y, z);
+		ballMesh.setMatrixAt(ballN, tmpM);
+		ballMesh.setColorAt(ballN++, c);
+	}
+	function updateBalls(dt) {
+		for (let i = snowballs.length - 1; i >= 0; i--) {
+			const b = snowballs[i];
+			b.v.y -= 5 * dt;
+			b.p.addScaledVector(b.v, dt);
+			if (b.p.y < 0.1 || (b.t += dt) > 2) {
+				burst(b.p, 0xdfeaff, 5, 0.5);
+				snowballs.splice(i, 1);
+			} else ball(b.p.x, b.p.y, b.p.z, white, 1.1);
+		}
+		ballMesh.count = ballN;
+		ballMesh.instanceMatrix.needsUpdate = true;
+		ballMesh.instanceColor.needsUpdate = true;
+		ballN = 0;
+	}
+	const kites = [0xd8452e, 0x3f78b8].map((c) => {
+		const g = new THREE.Group(),
+			s = new THREE.Shape();
+		s.moveTo(0, 0.62);
+		s.lineTo(0.42, 0.1);
+		s.lineTo(0, -0.62);
+		s.lineTo(-0.42, 0.1);
+		add(
+			g,
+			new THREE.ShapeGeometry(s),
+			new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }),
+		);
+		for (let i = 0; i < 4; i++)
+			add(
+				g,
+				new THREE.PlaneGeometry(0.16, 0.1),
+				new THREE.MeshBasicMaterial({
+					color: 0xf2dcc0,
+					side: THREE.DoubleSide,
+				}),
+				Math.sin(i) * 0.08,
+				-0.85 - i * 0.24,
+				0,
+			);
+		const line = new THREE.Line(
+			new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]),
+			new THREE.LineBasicMaterial({
+				color: 0xcfc8b8,
+				transparent: true,
+				opacity: 0.45,
+			}),
+		);
+		line.frustumCulled = false;
+		g.visible = line.visible = false;
+		scene.add(g, line);
+		return { g, line, h: 0, S: null };
+	});
+	function updateKites(dt) {
+		for (const k of kites) {
+			k.h = clamp(k.h + (k.S && k.S.t > 3 ? dt * 0.35 : -dt * 0.5), 0, 1);
+			if (k.S) k.at = k.S.root.position;
+			k.g.visible = k.line.visible = k.h > 0.03 && !!k.at;
+			if (!k.g.visible) continue;
+			const p = k.at,
+				e = smooth(0, 1, k.h);
+			k.g.position.set(
+				p.x + 1 + e * 1.6 + Math.sin(T * 0.7) * 0.8,
+				p.y + 0.6 + e * 5.2 + Math.sin(T * 1.1) * 0.3,
+				p.z - e * 2.4 + Math.cos(T * 0.5) * 0.5,
+			);
+			k.g.rotation.set(-0.35, 0.75, Math.sin(T * 1.4) * 0.25);
+			const a = k.line.geometry.attributes.position;
+			a.setXYZ(0, p.x + 0.2, p.y + 0.75, p.z);
+			a.setXYZ(1, k.g.position.x, k.g.position.y, k.g.position.z);
+			a.needsUpdate = true;
+		}
+	}
+	// runs every frame while a spirit is busy at its spot; returns the way it faces
+	function updateAct(S, dt) {
+		const a = S.act,
+			p = S.root.position,
+			sc = S.root.scale.x;
+		// the sun went down or the season changed: wrap up
+		if (
+			(a.when === "day" && !isDay()) ||
+			(a.season && !a.season.includes(SEASONS[season.i].name))
+		)
+			S.t = Math.min(S.t, 1);
+		S.t -= dt;
+		S.actT += dt;
+		S.fxT -= dt;
+		let yaw = a.yaw;
+		switch (a.pose) {
+			case "sweep": {
+				// shuffle up and down the stretch of street
+				const k = Math.sin(S.actT * 0.45) * 0.9;
+				p.x = a.p.x + Math.sin(a.yaw) * k;
+				p.z = a.p.z + Math.cos(a.yaw) * k;
+				break;
+			}
+			case "chase": {
+				S.ang += (2.1 / 3) * dt;
+				p.set(
+					PLAZA.x + Math.cos(S.ang) * 3,
+					0,
+					PLAZA.z + Math.sin(S.ang) * 3,
+				);
+				yaw = Math.atan2(-Math.sin(S.ang), Math.cos(S.ang));
+				S.walkPh += 2.1 * dt * 14;
+				break;
+			}
+			case "juggle":
+				for (let i = 0; i < 4; i++) {
+					const k = (S.actT * 0.85 + i / 4) % 1,
+						x = lerp(-0.24, 0.24, i % 2 ? k : 1 - k) * sc;
+					ball(
+						p.x + Math.cos(a.yaw) * x + Math.sin(a.yaw) * 0.25,
+						p.y + (0.5 + 4 * k * (1 - k) * 0.95) * sc,
+						p.z - Math.sin(a.yaw) * x + Math.cos(a.yaw) * 0.25,
+						ballC[i],
+					);
+				}
+				break;
+			case "spark":
+				if (S.fxT <= 0) {
+					S.fxT = 0.28;
+					burst(
+						V(
+							p.x + Math.sin(a.yaw) * 0.35,
+							p.y + 0.35,
+							p.z + Math.cos(a.yaw) * 0.35,
+						),
+						pick([0xffd080, 0xffa040, 0xfff0c0]),
+						3,
+						0.35,
+					);
+				}
+				break;
+			case "play":
+				if (S.fxT <= 0) {
+					S.fxT = rand(2.2, 3.4);
+					showBubble(S, "note", 1.5, 0.9);
+				}
+				break;
+			case "fish":
+				if (S.fxT <= 0) {
+					S.fxT = rand(4, 8);
+					const w = V(
+						p.x + Math.sin(a.yaw) * 1.3,
+						-0.4,
+						p.z + Math.cos(a.yaw) * 1.3,
+					);
+					pulseRing(w, 0x9fd0d8, 1.2, 1);
+					if (Math.random() < 0.3) {
+						S.happyT = 1.6;
+						showBubble(S, "goldfish", 1.8);
+					}
+				}
+				break;
+			case "feed":
+				if (S.fxT <= 0) {
+					S.fxT = rand(1.5, 2.6);
+					pulseRing(
+						V(
+							p.x + Math.sin(a.yaw) * rand(1.2, 1.8),
+							-0.42,
+							p.z + Math.cos(a.yaw) * rand(1.2, 1.8),
+						),
+						0xffb070,
+						0.8,
+						0.8,
+					);
+				}
+				break;
+			case "throw":
+				if (S.fxT <= 0) {
+					S.fxT = rand(1.6, 2.8);
+					snowballs.push({
+						t: 0,
+						p: V(p.x, p.y + 0.8, p.z),
+						v: V(
+							Math.sin(a.yaw) * 3.3 + rand(-0.3, 0.3),
+							2.3,
+							Math.cos(a.yaw) * 3.3 + rand(-0.3, 0.3),
+						),
+					});
+				}
+				break;
+			case "pray":
+				if (S.fxT <= 0 && S.actT > 5) {
+					S.fxT = 99;
+					showBubble(S, "heart", 1.6);
+				}
+				break;
+		}
+		if (S.t <= 0) {
+			p.y = layout.heightAt(p.x + CX, p.z + CZ);
+			endAct(S);
+			goNext(S);
+		}
+		return yaw;
+	}
+
+	// ---------- townsfolk: the people who keep the city going while the market is closed ----------
+	const MAX_LOCALS = innerWidth < 700 ? 14 : 30;
+	function dayWants() {
+		const w = [];
+		for (let i = 0; i < 3; i++)
+			w.push(pick(["act", "act", "act", "deliver", "stroll"]));
+		return w;
+	}
+	function startDelivery(S) {
+		const open = stalls.filter((s) => s.build >= 1 && !s.helper);
+		if (!open.length) return false;
+		const s = pick(open);
+		s.helper = S;
+		S.job = s;
+		S.prop = "crate";
+		S.propT = 1e9;
+		routeTo(S, slotPos(s, 0));
+		S.next = "deliver";
+		return true;
+	}
+
+	// ---------- the nightly shrine parade: a portable shrine on six shoulders ----------
+	const parade = (() => {
+		const pts = [];
+		for (let i = 1; i < map.parade.length; i++)
+			pts.push(...(layout.route(map.parade[i - 1], map.parade[i]) || []));
+		const way = pts
+				.map(([x, y, h]) => V(X(x), h, Z(y)))
+				.filter((p, i, a) => !i || p.distanceTo(a[i - 1]) > 0.05),
+			acc = [0];
+		for (let i = 1; i < way.length; i++)
+			acc.push(acc[i - 1] + way[i].distanceTo(way[i - 1]));
+		const g = new THREE.Group();
+		for (const x of [-0.26, 0.26])
+			add(g, boxG(0.07, 0.07, 2.5), M.woodL, x, 0.8, 0);
+		add(g, boxG(0.86, 0.12, 0.86), M.red, 0, 0.9, 0);
+		add(g, boxG(0.6, 0.6, 0.6), M.redW, 0, 1.25, 0);
+		for (const [x, z, r] of [
+			[0, 0.31, 0],
+			[0.31, 0, HALF],
+			[-0.31, 0, -HALF],
+		])
+			add(
+				g,
+				new THREE.PlaneGeometry(0.4, 0.44),
+				M_GLOW,
+				x,
+				1.24,
+				z,
+			).rotation.y = r;
+		hipRoof(g, 0.6, 0.6, 0.5, 1.55, 0.26, 0.14, M.gold);
+		add(g, new THREE.SphereGeometry(0.1, 8, 6), M.gold, 0, 2.12, 0);
+		for (const x of [-0.4, 0.4])
+			for (const z of [-0.4, 0.4])
+				add(g, cylG(0.03, 0.03, 0.2, 6), M.gold, x, 1.0, z);
+		bake(g);
+		g.visible = false;
+		scene.add(g);
+		const lampsP = [-1, 1].flatMap((x) =>
+			[-1, 1].map((z) =>
+				addLamp(V(0, -20, 0), LANTERN_COLS[0], 0.9, 0, {
+					follow: g,
+					off: V(x * 0.56, 1.45, z * 0.56),
+					hidden: true,
+				}),
+			),
+		);
+		return {
+			g,
+			way,
+			len: acc[acc.length - 1],
+			acc,
+			lampsP,
+			crew: [],
+			s: 0,
+			on: false,
+			k: 0,
+		};
+	})();
+	const PCREW = [
+		[-0.5, 0.95],
+		[0.5, 0.95],
+		[-0.5, 0],
+		[0.5, 0],
+		[-0.5, -0.95],
+		[0.5, -0.95],
+		[-0.35, 2.1],
+		[0.35, 2.1],
+		[0, -2],
+	];
+	const wayAt = (s, out) => {
+		s = clamp(s, 0, parade.len - 0.01);
+		let i = 1;
+		while (parade.acc[i] < s) i++;
+		return out.lerpVectors(
+			parade.way[i - 1],
+			parade.way[i],
+			(s - parade.acc[i - 1]) / (parade.acc[i] - parade.acc[i - 1]),
+		);
+	};
+	const _w1 = new THREE.Vector3(),
+		_w2 = new THREE.Vector3();
+	function startParade() {
+		parade.on = true;
+		parade.s = 3;
+		parade.k = 0;
+		parade.g.visible = true;
+		parade.lampsP.forEach((L) => (L.hidden = false));
+		parade.crew = PCREW.map(([x, z], i) => {
+			const C = makeChar(
+				pick(["neko", "tanuki", "fox", "oni", "kappa"]),
+				{
+					kind: "bearer",
+					acc: ["band"],
+					accCol: 0xf4ede0,
+					prop: i > 5 ? "lantern" : null,
+				},
+			);
+			C.off = [x, z];
+			C.carry = i < 6 ? Math.sign(x) : 0;
+			scene.add(C.root);
+			return C;
+		});
+		log("the <em>shrine parade</em> sets off from the castle", true);
+	}
+	function stopParade() {
+		parade.on = false;
+		parade.g.visible = false;
+		parade.lampsP.forEach((L) => {
+			L.hidden = true;
+			L.p.y = -20;
+		});
+		parade.crew.forEach((C) => {
+			scene.remove(C.root);
+			disposeChar(C);
+		});
+		parade.crew = [];
+	}
+	function updateParade(dt) {
+		if (!parade.on) return;
+		parade.s += dt * 1.15;
+		const end = parade.len - 3,
+			a = Math.min(
+				smooth(3, 5, parade.s),
+				1 - smooth(end - 2, end, parade.s),
+			);
+		if (parade.s >= end) return stopParade();
+		wayAt(parade.s - 1.2, _w1);
+		wayAt(parade.s + 1.2, _w2);
+		const yaw = Math.atan2(_w2.x - _w1.x, _w2.z - _w1.z),
+			g = parade.g;
+		wayAt(parade.s, g.position);
+		g.position.y += Math.abs(Math.sin(T * 5)) * 0.07;
+		g.rotation.y = lerpAngle(
+			g.rotation.y,
+			yaw,
+			parade.k ? Math.min(1, dt * 3) : 1,
+		);
+		g.rotation.z = Math.sin(T * 2.5) * 0.05;
+		g.scale.setScalar(Math.max(0.01, a));
+		g.updateMatrixWorld();
+		parade.lampsP.forEach((L) => (L.size = 0.9 * a));
+		for (const C of parade.crew) {
+			const [x, z] = C.off,
+				r = C.root;
+			wayAt(parade.s + z, r.position);
+			r.position.x += Math.cos(g.rotation.y) * x;
+			r.position.z -= Math.sin(g.rotation.y) * x;
+			r.rotation.y = g.rotation.y;
+			C.alpha = a;
+			C.moving = true;
+			C.walkPh += dt * 1.15 * 12;
+		}
+		parade.k = 1;
+	}
+
 	function makeWants() {
 		const shops = [
 				...new Set(
@@ -6243,6 +7040,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		if (Math.random() < 0.55)
 			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "dance");
 		if (Math.random() < 0.35) w.push("release");
+		if (Math.random() < 0.55)
+			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "act");
 		if (Math.random() < 0.6)
 			w.splice(Math.floor(Math.random() * (w.length + 1)), 0, "stroll");
 		return w;
@@ -6266,6 +7065,14 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					S.next = "dance";
 					return;
 				}
+				continue;
+			}
+			if (w === "act") {
+				if (startAct(S)) return;
+				continue;
+			}
+			if (w === "deliver") {
+				if (startDelivery(S)) return;
 				continue;
 			}
 			if (w === "stroll") {
@@ -6310,6 +7117,20 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			S.next = "queue";
 			return;
 		}
+		if (S.local) {
+			// townsfolk keep busy all day, then some stay for the festival
+			if (isDay()) {
+				S.wants = dayWants();
+				routeTo(S, strollSpot());
+				S.next = "stroll";
+				return;
+			}
+			S.local = false;
+			if (Math.random() < 0.5) {
+				S.wants = ["stroll", ...makeWants()];
+				return goNext(S);
+			}
+		}
 		goRest(S);
 	}
 	function goRest(S) {
@@ -6349,6 +7170,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			S.rspot.taken = null;
 			S.rspot = null;
 		}
+		endAct(S);
+		if (S.job) {
+			S.job.helper = null;
+			S.job = null;
+			S.prop = null;
+		}
 		const d = dancers.indexOf(S);
 		if (d >= 0) dancers.splice(d, 1);
 	}
@@ -6360,12 +7187,15 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.bob.scale.set(1, 1, 1);
 		if (S.bubble) S.bubbleT = Math.min(S.bubbleT, 0.3);
 	}
-	function spawnSpirit(mode) {
-		const S = Object.assign(makeChar(pickSpecies()), {
+	function spawnSpirit(mode, local = false) {
+		let sp = pickSpecies();
+		while (local && !sp.rig.arm) sp = pickSpecies(); // townsfolk need hands for their tools
+		const S = Object.assign(makeChar(sp), {
+			local,
 			state: mode === "river" ? "arrive" : mode,
 			path: [],
 			speed: rand(0.95, 1.25),
-			wants: makeWants(),
+			wants: local ? dayWants() : makeWants(),
 			t: 0,
 			alpha: mode === "ride" ? 1 : 0,
 			sitY: 0,
@@ -6393,7 +7223,22 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	function arriveAt(S) {
 		const p = S.root.position;
-		if (S.next === "rest") {
+		if (S.next === "act") beginAct(S);
+		else if (S.next === "deliver") {
+			S.state = "look";
+			S.t = 1.6;
+			S.happyT = 1.4;
+			S.prop = null;
+			if (S.job) {
+				S.job.pulse = 1;
+				S.job.helper = null;
+				burst(V(p.x, 0.6, p.z), 0xd8b070, 6, 0.5);
+				log(
+					`fresh supplies for the <s>${S.job.T.name.toLowerCase()}</s>`,
+				);
+				S.job = null;
+			}
+		} else if (S.next === "rest") {
 			S.state = "rest";
 			S.t = rand(5, 9);
 			S.hearted = false;
@@ -6505,6 +7350,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					if (d >= 0) dancers.splice(d, 1);
 					goNext(S);
 				}
+				break;
+			case "act":
+				yaw = updateAct(S, dt);
 				break;
 			case "look":
 				if ((S.t -= dt) <= 0) goNext(S);
@@ -6676,6 +7524,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		boat.g.updateMatrixWorld();
 	}
 	function startBoat() {
+		const local = isDay();
 		boat.state = "in";
 		boat.s = 0;
 		boat.g.visible = true;
@@ -6683,7 +7532,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		boat.riders = [];
 		boatPose();
 		for (let i = 0; i < 3; i++) {
-			const S = spawnSpirit("ride");
+			const S = spawnSpirit("ride", local);
 			S.offset = V(-0.62 + i * 0.5, 0.2, 0);
 			boat.riders.push(S);
 		}
@@ -6704,7 +7553,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					}
 				});
 				log(
-					`a ferry docked with <s>${boat.riders.length} spirits</s>`,
+					boat.riders[0].local
+						? "the morning ferry brings <s>helpers</s>"
+						: `a ferry docked with <s>${boat.riders.length} spirits</s>`,
 					true,
 				);
 			}
@@ -6940,8 +7791,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				if (r.done) {
 					cur.job = null;
 					cur.idle = 0;
-					cur.next =
-						cycT >= DAWN_END ? rand(0.8, 1.6) : rand(2.5, 5.5);
+					cur.next = cycT >= DAWN_END ? rand(1.8, 4) : rand(2.5, 5.5);
 				} else cur.wait = r.value || 0;
 			}
 		} else {
@@ -6965,7 +7815,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- day / night ----------
-	const CYCLE = 160,
+	const CYCLE = 205,
 		NIGHT_END = 116,
 		DAWN_END = 130;
 	function nightFactor(t) {
@@ -7012,10 +7862,11 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			nightNo = 0;
 			seed(true);
 			log("market maxed · starting a <s>new save</s>", true);
-		} else log("market closed · autoplay is building", true);
+		} else log("market closed · the <s>townsfolk</s> get to work", true);
 	}
 	function onNight() {
 		nightNo++;
+		paradeT = rand(22, 34);
 		if (++season.days >= DAYS_PER_SEASON) setSeason(season.i + 1);
 		else log(`night ${nightNo} · lanterns lit, festival open`, true);
 	}
@@ -7115,7 +7966,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- per-frame world ----------
-	let spawnT = 0,
+	let paradeT = 24,
+		spawnT = 0,
 		boatT = 8,
 		rlT = 0,
 		fwT = 5;
@@ -7124,8 +7976,29 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			fwT -= dt;
 			if (fwT <= 0) {
 				launchFirework();
-				fwT = cycT > NIGHT_END - 14 ? rand(0.35, 0.9) : rand(2.2, 5.5);
-				if (season.i === 1) fwT *= 0.5;
+				fwT =
+					(cycT > NIGHT_END - 14 ? rand(0.35, 0.9) : rand(2.2, 5.5)) *
+					(season.i === 1 ? 0.5 : 1);
+			}
+			if (
+				!parade.on &&
+				(paradeT -= dt) <= 0 &&
+				cycT < NIGHT_END - parade.len / 1.15
+			) {
+				paradeT = 1e9;
+				startParade();
+			}
+		}
+		if (isDay() && cycT < CYCLE - 20) {
+			spawnT -= dt;
+			boatT -= dt;
+			if (spawnT <= 0 && spirits.length < MAX_LOCALS) {
+				spawnT = rand(0.5, 1.3);
+				spawnSpirit("gate", true);
+			}
+			if (boatT <= 0 && boat.state === "idle") {
+				boatT = rand(30, 45);
+				startBoat();
 			}
 		}
 		if (NF < 0.85 || cycT > NIGHT_END - 10 || !stalls.length) return;
@@ -7152,9 +8025,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		const dayF = 1 - NF;
 		scene.background.lerpColors(BG_NIGHT, BG_DAY, dayF);
 		scene.fog.color.copy(scene.background);
-		hemi.intensity = lerp(1.35 + season.snow * 0.25, 1.5, dayF);
+		hemi.intensity = lerp(1.35 + season.snow * 0.25, 2.1, dayF);
 		hemi.color.lerpColors(HEMI_N, HEMI_D, dayF);
-		moon.intensity = lerp(1.0, 1.7, dayF);
+		moon.intensity = lerp(1.0, 2.5, dayF);
 		moon.color.lerpColors(MOON_C, SUN_C, dayF);
 		warmLights.forEach((l, i) => {
 			l.intensity =
@@ -7318,23 +8191,29 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			case "hop":
 				return "hopping onto the pier";
 			case "walk":
-				return S.next === "queue"
-					? `heading to the ${shop(S.stall)}`
-					: S.next === "dance"
-						? "off to dance at the drum tower"
-						: S.next === "release"
-							? "going to float a lantern"
-							: S.next === "stroll"
-								? "strolling through town"
-								: S.next === "rest"
-									? "looking for a quiet seat"
-									: "wandering the market";
+				return S.next === "act"
+					? "off to do something fun"
+					: S.next === "deliver"
+						? `delivering to the ${shop(S.job)}`
+						: S.next === "queue"
+							? `heading to the ${shop(S.stall)}`
+							: S.next === "dance"
+								? "off to dance at the drum tower"
+								: S.next === "release"
+									? "going to float a lantern"
+									: S.next === "stroll"
+										? "strolling through town"
+										: S.next === "rest"
+											? "looking for a quiet seat"
+											: "wandering the market";
 			case "queue":
 				return S.stall && S.stall.busy === S
 					? `buying at the ${shop(S.stall)}`
 					: `queueing at the ${shop(S.stall)}`;
 			case "dance":
 				return "dancing around the drum tower";
+			case "act":
+				return ACT[S.act.pose][2];
 			case "look":
 				return "taking in the view";
 			case "release":
@@ -7344,20 +8223,22 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			case "ascend":
 				return "drifting home, happy";
 		}
-		return "out for the festival";
+		return S.local ? "out and about" : "out for the festival";
 	}
 	function wantsText(S) {
 		if (S.kind === "vendor") {
 			const s = S.stall;
 			return `lv ${s.level} · ${s.served} served · ${s.queue.length} in line`;
 		}
-		const w = S.wants.map((k) => WANT_NAME[k] || k);
+		const w = [...new Set(S.wants)].map((k) => WANT_NAME[k] || k);
 		const bits = [];
 		if (S.prop) bits.push("carrying " + PROP_NAME[S.prop]);
 		if (w.length && S.state !== "ascend")
 			bits.push("wants " + w.join(", "));
 		if (S.bought) bits.push("♥ " + S.bought);
-		return bits.join(" · ") || "just enjoying the night";
+		return (
+			bits.join(" · ") || `just enjoying the ${isDay() ? "day" : "night"}`
+		);
 	}
 	function spotText() {
 		spot.txtT = 0.25;
@@ -7421,6 +8302,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		"rest",
 		"release",
 		"look",
+		"act",
 		"ride",
 		"hop",
 	]);
@@ -8267,7 +9149,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				? ["festival open", ""]
 				: cycT < DAWN_END
 					? ["dawn · closing", "dawn"]
-					: ["day · building", "day"];
+					: ["market closed", "day"];
 		if (hudEl.phase.textContent !== ph[0]) {
 			hudEl.phase.textContent = ph[0];
 			hudEl.phase.className = "cz-ph " + ph[1];
@@ -8298,6 +9180,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			}
 		}
 		updateRiverLanterns(dt);
+		updateParade(dt);
+		updateBalls(dt);
+		updateKites(dt);
 		updateFx(dt);
 		updateFireworks(dt);
 		updateWorld(dt);

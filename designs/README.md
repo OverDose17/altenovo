@@ -48,13 +48,16 @@ In `map.json` (1 tile = 1 unit):
 
 - `houses[].style`: `machiya`, `gable`, `izakaya`, `ryokan`, `kura`, `thatch`, `estate`,
   `bathhouse`, `brewery` or `workshop`.
-- `lawns` and `props`: places for seasonal decoration.
+- `activities`: spots where someone does something (`pose`), `when` (`day`, `night` or `any`), and
+  optionally in which `season`.
+- `parade`: the stops of the nightly shrine parade.
+- `lawns` and `props`: places for seasonal decoration, washing lines and the shogi table.
 
 Day length (`CYCLE`) and season length (`DAYS_PER_SEASON`) are constants in `engine.js`. The city
-starts in Japan's current season and moves on every 3 nights, about 8 minutes.
+starts in Japan's current season and moves on every 3 nights, about 10 minutes.
 
 Preview flags: `?season=spring|summer|autumn|winter`, and `?ff=SECONDS` to skip ahead (`?ff=60` is
-the middle of the night, `?ff=140` is midday).
+the middle of the night, `?ff=160` is midday).
 
 After editing the map, run this from the repository root:
 
