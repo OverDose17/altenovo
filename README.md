@@ -62,7 +62,7 @@ web/src/
 │   ├── GuiView.svelte   # non-terminal view
 │   ├── BlogView.svelte  # /blog, reads posts from the API once it exists
 │   └── MatrixRain.svelte
-├── lib/cozy/            # 3D background of the GUI view
+├── lib/city/            # 3D festival city behind the GUI view
 ├── stores/              # svelte stores, all localStorage-backed
 │   ├── history.ts       # command log
 │   ├── theme.ts         # active colorscheme

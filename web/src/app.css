@@ -1,7 +1,7 @@
 @import "https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css";
 @import "tailwindcss";
 /* not Tailwind markup: the 3D scene engine */
-@source not "./lib/cozy/engine.js";
+@source not "./lib/city/engine.js";
 
 @font-face {
 	font-family: "Cascadia Code";
@@ -57,7 +57,7 @@ body {
 	color: #eee;
 }
 
-/* the hero (src/lib/cozy/CozyHero.svelte) fills the first screen; the page
+/* the hero (src/lib/city/CityHero.svelte) fills the first screen; the page
    content scrolls up over its fixed 3D canvas, fading in from transparent */
 .gui-page {
 	position: relative;
@@ -175,6 +175,10 @@ body {
 
 	color: #bbb;
 	line-height: 1.6;
+}
+
+.gui-content section a {
+	color: #8ec07c;
 }
 
 .view-switch {
