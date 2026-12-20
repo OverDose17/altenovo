@@ -42,6 +42,10 @@ for (const p of map.lampPosts) for (const b of boxes) need(Math.abs(p[0] - b.at[
 for (const s of map.lanternSpots) need(!L.inWater(...s.stand) && L.inWater(...s.water), `lantern spot ${s.stand} is not at the water's edge`);
 const styles = new Set(["machiya", "gable", "izakaya", "ryokan", "kura", "thatch", "estate", "bathhouse", "brewery", "workshop"]);
 for (const h of map.houses) need(styles.has(h.style), `unknown house style ${h.style}`);
+for (const l of [...map.lawns, ...map.props.map((p) => ({ at: p.at, radius: 0.5 }))]) {
+	for (const b of boxes) need(Math.abs(l.at[0] - b.at[0]) > b.w / 2 + l.radius * 0.8 || Math.abs(l.at[1] - b.at[1]) > b.d / 2 + l.radius * 0.8, `lawn or prop ${l.at} touches ${b.id}`);
+	for (const n of L.nodes) need(Math.hypot(n.x - l.at[0], n.y - l.at[1]) > l.radius * 0.8, `lawn or prop ${l.at} is on a path`);
+}
 for (const s of map.stalls) for (const d of map.districts) need(L.route(s.at, d.focus), `no walk from ${s.at} to ${d.id}`);
 
 // ---------- drawing ----------
@@ -67,6 +71,7 @@ for (const b of boxes) out.push(poly(rect(b.at, b.w, b.d), `fill="${/house/.test
 const col = { cherry: "#e79ac0", maple: "#d0552a", pine: "#2f5a38", green: "#6a8a3a", willow: "#7a9a50" };
 for (const t of map.trees) { const [a, b] = P(...t.at).split(","); out.push(`<circle cx="${a}" cy="${b}" r="${(t.kind === "cherry" ? 20 : 11) * t.scale}" fill="${col[t.kind]}" fill-opacity=".85"/>`); }
 for (const p of map.lampPosts) { const [a, b] = P(...p).split(","); out.push(`<circle cx="${a}" cy="${b}" r="3.5" fill="#ffc43d"/>`); }
+for (const l of map.lawns) out.push(poly(circ(l.at, l.radius), 'fill="#8a9a4a"'));
 const names = { castle: "Castle", pagoda: "Pagoda", teahouse: "Teahouse", festival_tower: "Festival tower", dance_stage: "Dance circle", shrine: "Shrine", corner_shop: "Corner teahouse" };
 for (const l of map.landmarks) out.push(text(...l.at, names[l.id]));
 for (const d of map.districts) out.push(text(d.focus[0] + 0.7, d.focus[1] + 0.7, `→ ${d.label}`, 12, "#8ec07c"));

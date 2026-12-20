@@ -280,6 +280,11 @@
 	gap: 5px;
 }
 
+#cz-season {
+	font-style: normal;
+	color: var(--cz-yel);
+}
+
 .cz-coin {
 	display: inline-block;
 	width: 10px;

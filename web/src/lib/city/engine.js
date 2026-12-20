@@ -501,6 +501,14 @@ export function createCityScene(czRoot) {
 				}
 			}),
 		}),
+		snow: std(0xe8eef8, {
+			flatShading: false,
+			emissive: 0x8090a8,
+			emissiveIntensity: 0.15,
+		}),
+		leafRed: std(0xb8481c),
+		leafGold: std(0xd09030),
+		rice: std(0xc9a23c),
 		leafy: std(0x5f7a34),
 		crop: std(0x9a8a2e),
 		soil: std(0x2e2218),
@@ -548,6 +556,58 @@ export function createCityScene(czRoot) {
 	];
 
 	const HALF = Math.PI / 2;
+	// a small round flake with a soft edge: petals, leaves and snow
+	const T_FLAKE = radial([
+		[0, "rgba(255,255,255,1)"],
+		[0.5, "rgba(255,255,255,.95)"],
+		[0.8, "rgba(255,255,255,.25)"],
+		[1, "rgba(255,255,255,0)"],
+	]);
+	// snow settles on every upward-facing surface of the outdoor materials; one uniform drives them all
+	const SNOW = {
+		amount: { value: 0 },
+		tint: { value: new THREE.Color(1, 1, 1) },
+		mask: { value: null },
+	};
+	for (const m of [
+		M.tile,
+		M.tileB,
+		M.tileR,
+		M.roof,
+		M.roofE,
+		M.thatch,
+		M.thatchD,
+		M.shingle,
+		M.pine,
+		M.forest,
+		M.green,
+		M.leafy,
+		M.maple,
+		M.maple2,
+		M.cherry,
+		M.cherry2,
+		M.stone,
+		M.stoneD,
+		M.stoneL,
+		M.rock,
+		M.grass,
+		M.soil,
+		M.crop,
+		M.straw,
+		M.gold,
+	])
+		m.onBeforeCompile = (sh) => {
+			sh.uniforms.uSnow = SNOW.amount;
+			sh.fragmentShader =
+				"uniform float uSnow;\n" +
+				sh.fragmentShader.replace(
+					"#include <normal_fragment_maps>",
+					`#include <normal_fragment_maps>
+					float up = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+					diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .8, .9), uSnow * .9 * smoothstep(.35, .75, up));`,
+				);
+		};
+
 	// sway for bamboo, leaves and willow, driven by world position (geometry is baked in world space)
 	const windU = { value: 0 };
 	[M.bamboo, M.leaf, M.willow].forEach((m) => {
@@ -980,12 +1040,64 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					);
 				}
 	});
+	// where grass grows (white) and where it is paved (dark): drives the seasonal tint and the snow depth
+	const maskTex = canvasTex(
+		(LX * PX) / 4,
+		(LZ * PX) / 4,
+		(g, w, h) => {
+			const k = PX / 4,
+				line = (pts, wd, c) => {
+					g.beginPath();
+					pts.forEach(([x, y], i) =>
+						i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k),
+					);
+					g.lineWidth = wd * k;
+					g.strokeStyle = c;
+					g.stroke();
+				},
+				disc = ([x, y], r, c) => {
+					g.fillStyle = c;
+					g.beginPath();
+					g.arc(x * k, y * k, r * k, 0, 7);
+					g.fill();
+				};
+			g.fillStyle = "#fff";
+			g.fillRect(0, 0, w, h);
+			g.lineJoin = "round";
+			g.filter = "blur(1.5px)";
+			for (const r of map.roads) line(r.points, r.width + 1.5, "#5a5a5a");
+			for (const r of map.paths) line(r.points, r.width, "#4a4a4a");
+			const [plaza, dance, pondR] = map.rings;
+			g.lineWidth = pondR.width * k;
+			g.strokeStyle = "#4a4a4a";
+			g.beginPath();
+			g.arc(
+				pondR.center[0] * k,
+				pondR.center[1] * k,
+				pondR.radius * k,
+				0,
+				7,
+			);
+			g.stroke();
+			disc(plaza.center, plaza.radius + 0.9, "#3c3c3c");
+			disc(dance.center, dance.radius + 0.6, "#3c3c3c");
+			for (const r of map.roads)
+				line(r.points, r.width * 0.85, "#1c1c1c");
+			for (let i = 0; i < 900; i++) {
+				const v = Math.random() < 0.5 ? 255 : 120;
+				g.fillStyle = `rgba(${v},${v},${v},.12)`;
+				g.fillRect(Math.random() * w, Math.random() * h, 5, 4);
+			}
+		},
+		false,
+	);
 	const placeGround = (t) => {
 		t.repeat.set(1 / LX, 1 / LZ);
 		t.offset.set(-MX0 / LX, MZ1 / LZ);
 		return t;
 	};
 	placeGround(groundTex);
+	SNOW.mask.value = maskTex;
 	const sideTex = canvasTex(256, 64, (g, w) => {
 		g.fillStyle = "#1e1b19";
 		g.fillRect(0, 0, w, 64);
@@ -1006,6 +1118,26 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		emissive: 0xffffff,
 		emissiveIntensity: 0,
 	});
+	groundMat.onBeforeCompile = (sh) => {
+		sh.uniforms.uSnow = SNOW.amount;
+		sh.uniforms.uTint = SNOW.tint;
+		sh.uniforms.uMask = SNOW.mask;
+		sh.fragmentShader =
+			"uniform float uSnow; uniform vec3 uTint; uniform sampler2D uMask;\n" +
+			sh.fragmentShader
+				.replace(
+					"#include <map_fragment>",
+					`#include <map_fragment>
+					float mk = texture2D(uMask, vMapUv).r;
+					diffuseColor.rgb *= mix(vec3(1.), uTint, mk);
+					diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .67, .78), uSnow * clamp(mk * .95, 0., .92));`,
+				)
+				.replace(
+					"#include <emissivemap_fragment>",
+					`#include <emissivemap_fragment>
+					totalEmissiveRadiance *= 1. + uSnow * mk * 2.2;`,
+				);
+	};
 	const sideMat = new THREE.MeshStandardMaterial({
 		map: sideTex,
 		roughness: 0.9,
@@ -1496,7 +1628,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 
 	// ---------- houses: ten styles that share walls, windows and roofs ----------
-	const smokes = []; // chimneys: [world position, strength]
+	const smokes = []; // chimneys and fires: [world position, strength, season or null]
 	function house(
 		{ at: p, size: [w, d], face, style = "machiya" },
 		v,
@@ -1685,7 +1817,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 					-0.3 + (i % 2) * 0.15,
 				).rotation.x = HALF;
 			eaveLamps(2, 1.12, front + 0.62, LANTERN_COLS[1], 0.7);
-			smokes.push([g.localToWorld(V(w * 0.2, 1.25 + h, 0)), 0.7]);
+			smokes.push([g.localToWorld(V(w * 0.2, 1.25 + h, 0)), 0.7, null]);
 			spill(2.3, 0.6);
 		} else if (style === "estate") {
 			// single-storey residence: wide veranda, paper screens, hipped roof
@@ -1791,7 +1923,11 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				add(g, boxG(0.1, 1.5, 0.1), M.woodD, x, 0.8, front + 0.62);
 			add(g, cylG(0.17, 0.24, 3.4, 10), M.brick, -w * 0.3, 3.3, -d * 0.3);
 			add(g, cylG(0.22, 0.2, 0.14, 10), M.dark, -w * 0.3, 5.0, -d * 0.3);
-			smokes.push([g.localToWorld(V(-w * 0.3, 5.1, -d * 0.3)), 1.5]);
+			smokes.push([
+				g.localToWorld(V(-w * 0.3, 5.1, -d * 0.3)),
+				1.5,
+				null,
+			]);
 			eaveLamps(2, 1.3, front + 0.78, LANTERN_COLS[1], 1);
 			spill();
 		} else if (style === "brewery") {
@@ -1856,7 +1992,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			add(g, boxG(w * 0.94, 0.34, 0.04), M.noren, 0, 1.36, front + 0.02);
 			gableRoof(w + 0.6, d + 0.8, 0.95, 1.55, M.tileR, 0, true);
 			add(g, boxG(0.34, 0.6, 0.34), M.brick, -w * 0.22, 2.35, -0.3);
-			smokes.push([g.localToWorld(V(-w * 0.22, 2.7, -0.3)), 1]);
+			smokes.push([g.localToWorld(V(-w * 0.22, 2.7, -0.3)), 1, null]);
 			eaveLamps(2, 1.2, front + 0.4, LANTERN_COLS[0], 0.8);
 			spill(2.6, 0.9);
 		} else {
@@ -5671,12 +5807,411 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		S.path = planPath(S.root.position, target, S.lat);
 		S.state = "walk";
 	}
-	// chimney smoke, bath steam: soft additive puffs
+	// ---------- seasons: colours, snow, falling petals/leaves/snow and seasonal props ----------
+	const DAYS_PER_SEASON = 3;
+	const SEASONS = [
+		{
+			name: "spring",
+			icon: "❀",
+			tint: 0xf2ffd8,
+			snow: 0,
+			water: 0x24575a,
+			fire: 0.45,
+			fall: {
+				a: 0xffb7d5,
+				b: 0xffe3ee,
+				size: 0.85,
+				vy: 0.5,
+				sway: 1,
+				op: 0.85,
+				n: 0.6,
+			},
+			note: "spring · the cherries are in <s>bloom</s>",
+		},
+		{
+			name: "summer",
+			icon: "☀",
+			tint: 0xd2f2b0,
+			snow: 0,
+			water: 0x1f6168,
+			fire: 1,
+			fall: null,
+			note: "summer · fireflies and <s>firework nights</s>",
+		},
+		{
+			name: "autumn",
+			icon: "♦",
+			tint: 0xffd79a,
+			snow: 0,
+			water: 0x2a5052,
+			fire: 0.15,
+			fall: {
+				a: 0xe0662a,
+				b: 0xe8b040,
+				size: 1.05,
+				vy: 0.7,
+				sway: 1.5,
+				op: 0.95,
+				n: 0.42,
+			},
+			note: "autumn · the maples turn <s>red</s>",
+		},
+		{
+			name: "winter",
+			icon: "❄",
+			tint: 0xffffff,
+			snow: 1,
+			water: 0x3a6474,
+			fire: 0,
+			fall: {
+				a: 0xffffff,
+				b: 0xdfeaff,
+				size: 0.72,
+				vy: 1.0,
+				sway: 0.5,
+				op: 0.95,
+				n: 1,
+			},
+			note: "winter · first <s>snow</s> over the city",
+		},
+	];
+	// foliage per season: spring, summer, autumn, winter
+	const FOLIAGE = [
+		[M.cherry, 0xe58fb8, 0x4f7f3c, 0xcf7a34, 0xc9d5e6],
+		[M.cherry2, 0xf4b4d0, 0x639245, 0xdb9a45, 0xe2eaf6],
+		[M.maple, 0x7fa044, 0x47763a, 0xc23f16, 0x8d8580],
+		[M.maple2, 0x93b04e, 0x568742, 0xe07a24, 0xb4b6bd],
+		[M.green, 0x5f8a3a, 0x3f7234, 0x9c7a2c, 0x66705e],
+		[M.leafy, 0x7a9c40, 0x55863a, 0xb9902f, 0x7c8474],
+		[M.willow, 0x7a9c48, 0x4c7a3c, 0xb39a3a, 0x8a9088],
+		[M.leaf, 0x55783a, 0x3f6a30, 0x64703a, 0x62745c],
+		[M.grass, 0x4a5c2c, 0x3d5c2c, 0x6a5a2a, 0x4a4c3c],
+		[M.crop, 0x9ab048, 0x5f8a34, 0xc98a2a, 0x7c8070],
+		[M.lily, 0x5f8a40, 0x4f8a3c, 0x7a7a38, 0x9fb4b8],
+		[M.rice, 0x86a050, 0x86a050, 0xc9a23c, 0xb0aa98],
+	].map(([m, ...c]) => ({ m, c: c.map((h) => new THREE.Color(h)) }));
+	const blossom = SEASONS.map((_, i) => [0.32, 0.02, 0.06, 0.05][i]);
+	const tints = SEASONS.map((s) => new THREE.Color(s.tint)),
+		waters = SEASONS.map((s) => new THREE.Color(s.water));
+	const season = { i: 0, snow: 0, fire: 1, fallOp: 0, days: 0 };
+
+	const FALL_N = innerWidth < 700 ? 350 : 900,
+		fPos = new Float32Array(FALL_N * 3),
+		fCol = new Float32Array(FALL_N * 3),
+		fSeed = Float32Array.from(
+			{ length: FALL_N * 2 },
+			() => Math.random() * 9,
+		);
+	for (let i = 0; i < FALL_N; i++)
+		fPos.set([rand(MX0, MX1), rand(0, 13), rand(MZ0, MZ1)], i * 3);
+	const fGeo = new THREE.BufferGeometry();
+	fGeo.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+	fGeo.setAttribute("color", new THREE.BufferAttribute(fCol, 3));
+	const falling = new THREE.Points(
+		fGeo,
+		new THREE.PointsMaterial({
+			map: T_FLAKE,
+			vertexColors: true,
+			transparent: true,
+			depthWrite: false,
+			size: 0.8,
+			opacity: 0,
+		}),
+	);
+	falling.frustumCulled = false;
+	scene.add(falling);
+	let fallOf = null;
+	function setFall(f) {
+		fallOf = f;
+		if (!f) return;
+		const a = new THREE.Color(f.a),
+			b = new THREE.Color(f.b);
+		for (let i = 0; i < FALL_N; i++)
+			tmpC.lerpColors(a, b, Math.random()).toArray(fCol, i * 3);
+		fGeo.attributes.color.needsUpdate = true;
+		fGeo.setDrawRange(0, Math.round(FALL_N * f.n));
+		falling.material.size = f.size;
+	}
+
+	// props that only stand in one season
+	const seasonal = SEASONS.map(() => {
+		const g = new THREE.Group();
+		scene.add(g);
+		return g;
+	});
+	{
+		const mat = (c) => std(c, { side: THREE.DoubleSide });
+		const cloth = [
+			mat(0xc23a2c),
+			mat(0x3a5f9a),
+			mat(0x8a4a86),
+			mat(0xd09a35),
+		];
+		const carpCols = [0x2a2c34, 0xc8342a, 0x3a6fb0].map(mat);
+		map.lawns.forEach(({ at: p, radius: r }, i) => {
+			const o = at(p);
+			// spring: picnic under the blossom
+			let g = new THREE.Group();
+			g.position.copy(o);
+			add(g, boxG(r * 1.5, 0.03, r * 1.2), cloth[i % 4], 0, 0.03, 0);
+			add(g, boxG(0.34, 0.14, 0.34), M.dark, 0, 0.1, -0.1);
+			add(g, boxG(0.3, 0.05, 0.3), M.redW, 0, 0.19, -0.1);
+			add(g, cylG(0.06, 0.06, 0.2, 8), M.white, 0.3, 0.14, -0.2);
+			seasonal[0].add(g);
+			// summer: parasol and watermelon
+			g = new THREE.Group();
+			g.position.copy(o);
+			add(g, cylG(0.03, 0.03, 1.5, 6), M.woodD, 0, 0.75, -0.25);
+			add(
+				g,
+				new THREE.ConeGeometry(1.0, 0.36, 14),
+				cloth[(i + 1) % 4],
+				0,
+				1.6,
+				-0.25,
+			);
+			add(g, boxG(r * 1.3, 0.03, r), cloth[(i + 3) % 4], 0, 0.03, 0);
+			add(
+				g,
+				new THREE.SphereGeometry(0.16, 12, 8),
+				M.pine,
+				0.08,
+				0.18,
+				0.05,
+			);
+			seasonal[1].add(g);
+			// autumn: a smoking pile of leaves, good for sweet potatoes
+			g = new THREE.Group();
+			g.position.copy(o);
+			for (let k = 0; k < 26; k++) {
+				const a = k * 2.4,
+					q = Math.sqrt(k / 26) * 0.55;
+				const m = add(
+					g,
+					new THREE.IcosahedronGeometry(rand(0.1, 0.17), 0),
+					k % 3 ? M.leafRed : M.leafGold,
+					Math.cos(a) * q,
+					0.28 - q * 0.36,
+					Math.sin(a) * q,
+				);
+				m.scale.y = 0.6;
+			}
+			seasonal[2].add(g);
+			smokes.push([o.clone().setY(0.35), 1.1, 2]);
+			// winter: snowman with a straw hat or a bucket
+			g = new THREE.Group();
+			g.position.copy(o);
+			g.rotation.y = 0.7;
+			add(g, new THREE.SphereGeometry(0.4, 14, 10), M.snow, 0, 0.34, 0);
+			add(g, new THREE.SphereGeometry(0.28, 14, 10), M.snow, 0, 0.88, 0);
+			for (const s of [-0.09, 0.09])
+				add(
+					g,
+					new THREE.SphereGeometry(0.03, 6, 5),
+					M.dark,
+					s,
+					0.94,
+					0.26,
+				);
+			add(
+				g,
+				new THREE.ConeGeometry(0.035, 0.16, 6),
+				M.fish,
+				0,
+				0.87,
+				0.33,
+			).rotation.x = HALF;
+			add(
+				g,
+				new THREE.TorusGeometry(0.24, 0.05, 6, 14),
+				M.red,
+				0,
+				0.68,
+				0,
+			).rotation.x = HALF;
+			i % 2
+				? add(
+						g,
+						new THREE.ConeGeometry(0.36, 0.2, 12),
+						M.straw,
+						0,
+						1.2,
+						0,
+					)
+				: add(g, cylG(0.2, 0.16, 0.22, 10), M.tub, 0, 1.22, 0);
+			seasonal[3].add(g);
+		});
+		// spring: carp streamers; autumn: rice racks on the same spots
+		for (const { kind, at: p } of map.props) {
+			const o = at(p);
+			if (kind === "carp") {
+				const g = new THREE.Group();
+				g.position.copy(o);
+				add(g, cylG(0.035, 0.05, 4.2, 6), M.woodL, 0, 2.1, 0);
+				add(
+					g,
+					new THREE.SphereGeometry(0.09, 8, 6),
+					M.gold,
+					0,
+					4.25,
+					0,
+				);
+				carpCols.forEach((m, k) => {
+					const c = new THREE.Group();
+					c.position.set(0.04, 3.85 - k * 0.55, 0);
+					c.userData.carp = k;
+					const b = add(
+						c,
+						new THREE.CylinderGeometry(
+							0.19 - k * 0.025,
+							0.11,
+							1.25 - k * 0.2,
+							10,
+							1,
+							true,
+						),
+						m,
+						0.68 - k * 0.1,
+						0,
+						0,
+					);
+					b.rotation.z = HALF;
+					add(
+						c,
+						new THREE.ConeGeometry(0.2, 0.3, 4),
+						m,
+						1.36 - k * 0.2,
+						0,
+						0,
+					).rotation.z = HALF;
+					for (const s of [-1, 1])
+						add(
+							c,
+							new THREE.SphereGeometry(0.05, 8, 6),
+							M.white,
+							0.2,
+							0.06,
+							s * 0.14,
+						);
+					g.add(c);
+				});
+				seasonal[0].add(g);
+				const a = new THREE.Group();
+				a.position.copy(o);
+				add(a, boxG(1.5, 0.06, 0.06), M.woodL, 0, 0.9, 0);
+				for (const s of [-0.7, 0.7])
+					add(a, boxG(0.06, 0.95, 0.06), M.woodD, s, 0.46, 0);
+				for (let k = 0; k < 8; k++)
+					add(
+						a,
+						new THREE.ConeGeometry(0.13, 0.62, 6),
+						M.rice,
+						-0.6 + k * 0.17,
+						0.64,
+						0,
+					);
+				seasonal[2].add(a);
+			}
+		}
+		for (const s of seasonal) s.traverse((m) => (m.frustumCulled = true));
+	}
+	const carps = [];
+	seasonal[0].traverse((o) => o.userData.carp !== undefined && carps.push(o));
+
+	const groundTint = tints[0].clone();
+	SNOW.tint.value = groundTint;
+	function seasonStep(dt) {
+		const S = SEASONS[season.i],
+			k = dt === Infinity ? 1 : 1 - Math.exp(-dt * 0.45);
+		for (const f of FOLIAGE) f.m.color.lerp(f.c[season.i], k);
+		for (const m of [M.cherry, M.cherry2])
+			m.emissiveIntensity = lerp(
+				m.emissiveIntensity,
+				blossom[season.i],
+				k,
+			);
+		groundTint.lerp(tints[season.i], k);
+		water.material.color.lerp(waters[season.i], k);
+		season.snow = SNOW.amount.value = lerp(season.snow, S.snow, k);
+		season.fire = lerp(season.fire, S.fire, k);
+		// falling things fade out before the next kind starts
+		const want = fallOf === S.fall && S.fall ? S.fall.op : 0;
+		season.fallOp =
+			dt === Infinity
+				? S.fall
+					? S.fall.op
+					: 0
+				: lerp(season.fallOp, want, Math.min(1, dt * 0.8));
+		if (fallOf !== S.fall && (season.fallOp < 0.04 || dt === Infinity))
+			setFall(S.fall);
+		falling.material.opacity =
+			season.fallOp * (0.7 + 0.3 * (1 - NF) + 0.2 * NF);
+		falling.visible = season.fallOp > 0.02;
+		seasonal.forEach((g, i) => {
+			const on = i === season.i ? 1 : 0,
+				y = lerp(
+					g.userData.k ?? 0,
+					on,
+					dt === Infinity ? 1 : Math.min(1, dt * 1.5),
+				);
+			g.userData.k = y;
+			g.visible = y > 0.02;
+			g.scale.y = Math.max(0.02, y);
+		});
+	}
+	function moveFalling(dt) {
+		if (!falling.visible || !fallOf) return;
+		const n = fGeo.drawRange.count;
+		for (let i = 0; i < n; i++) {
+			const a = fSeed[i * 2],
+				j = i * 3;
+			fPos[j] += (Math.sin(T * 0.8 + a) * 0.5 * fallOf.sway + 0.25) * dt;
+			fPos[j + 1] -= fallOf.vy * (0.7 + fSeed[i * 2 + 1] * 0.07) * dt;
+			fPos[j + 2] += Math.cos(T * 0.6 + a * 2) * 0.35 * fallOf.sway * dt;
+			if (fPos[j + 1] < 0) {
+				fPos[j] = rand(MX0, MX1);
+				fPos[j + 1] = rand(10, 13);
+				fPos[j + 2] = rand(MZ0, MZ1);
+			}
+		}
+		fGeo.attributes.position.needsUpdate = true;
+		for (const c of carps) {
+			c.rotation.y = -0.5 + Math.sin(T * 1.3 + c.userData.carp) * 0.3;
+			c.rotation.z =
+				-0.15 + Math.sin(T * 2.1 + c.userData.carp * 2) * 0.12;
+		}
+	}
+	const seasonEl = $("season"),
+		seasonBtn = $("seasonNext");
+	function setSeason(i, now = false) {
+		season.i = i % 4;
+		season.days = 0;
+		const S = SEASONS[season.i],
+			n = SEASONS[(season.i + 1) % 4];
+		if (seasonEl) seasonEl.textContent = S.name;
+		if (seasonBtn) {
+			seasonBtn.textContent = S.icon;
+			seasonBtn.setAttribute(
+				"aria-label",
+				`Season: ${S.name}. Switch to ${n.name}`,
+			);
+			seasonBtn.title = `${S.name} · switch to ${n.name}`;
+		}
+		if (now) {
+			setFall(S.fall);
+			seasonStep(Infinity);
+		} else log(S.note, true);
+	}
+
+	// chimney smoke, bath steam and leaf fires: soft additive puffs
 	const SMOKE_PER = 7,
 		smokeG = glowPoints(smokes.length * SMOKE_PER, T_SOFT);
 	function updateSmoke() {
 		let n = 0;
-		for (const [p, on] of smokes) {
+		for (const [p, a, only] of smokes) {
+			const on =
+				a * (only === null ? 1 : (seasonal[only].userData.k ?? 0));
+			if (on < 0.05) continue;
 			for (let i = 0; i < SMOKE_PER; i++) {
 				const k = (T * 0.14 + i / SMOKE_PER + p.x * 0.37) % 1,
 					f = on * Math.sin(k * Math.PI) * (1 - k * 0.5) * 0.075;
@@ -6481,7 +7016,8 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	}
 	function onNight() {
 		nightNo++;
-		log(`night ${nightNo} · lanterns lit, festival open`, true);
+		if (++season.days >= DAYS_PER_SEASON) setSeason(season.i + 1);
+		else log(`night ${nightNo} · lanterns lit, festival open`, true);
 	}
 
 	// ---------- fireworks ----------
@@ -6589,6 +7125,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			if (fwT <= 0) {
 				launchFirework();
 				fwT = cycT > NIGHT_END - 14 ? rand(0.35, 0.9) : rand(2.2, 5.5);
+				if (season.i === 1) fwT *= 0.5;
 			}
 		}
 		if (NF < 0.85 || cycT > NIGHT_END - 10 || !stalls.length) return;
@@ -6615,7 +7152,7 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		const dayF = 1 - NF;
 		scene.background.lerpColors(BG_NIGHT, BG_DAY, dayF);
 		scene.fog.color.copy(scene.background);
-		hemi.intensity = lerp(1.35, 1.5, dayF);
+		hemi.intensity = lerp(1.35 + season.snow * 0.25, 1.5, dayF);
 		hemi.color.lerpColors(HEMI_N, HEMI_D, dayF);
 		moon.intensity = lerp(1.0, 1.7, dayF);
 		moon.color.lerpColors(MOON_C, SUN_C, dayF);
@@ -6665,7 +7202,9 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			ffPos[i * 3 + 2] = z + Math.cos(T * 0.25 + ph) * 0.8;
 		}
 		ffGeo.attributes.position.needsUpdate = true;
-		fireflies.material.opacity = 0.9 * NF;
+		fireflies.material.opacity = 0.95 * NF * season.fire;
+		seasonStep(dt);
+		moveFalling(dt);
 		updateSmoke();
 		waterNormal.offset.x += dt * 0.006;
 		waterNormal.offset.y += dt * 0.004;
@@ -7180,9 +7719,12 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			});
 			const occ = blockers(spot.cam.position, spot.look, spot.S, blk);
 			occ.forEach((C) => fadeChar(C, 0.25));
+			const fv = falling.visible;
+			falling.visible = false;
 			renderer.setRenderTarget(spot.rt);
 			renderer.render(scene, spot.cam);
 			renderer.setRenderTarget(null);
+			falling.visible = fv;
 			occ.forEach((C) => fadeChar(C, C.alpha));
 			glowMats.forEach((m) => {
 				m.uniforms.uScale.value = s0;
@@ -7589,6 +8131,10 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 		goWide();
 		if (RM) settle();
 	});
+	on(seasonBtn, "click", () => {
+		setSeason(season.i + 1, RM);
+		if (RM) render();
+	});
 	let drag = null,
 		dragged = false;
 	on(hero, "pointerdown", (e) => {
@@ -7837,6 +8383,16 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 	czCleanup.push(() => removeEventListener("resize", czResize));
 
 	// ---------- boot ----------
+	// start in the season Japan is in right now (or ?season=winter), then move on every few days
+	{
+		const q = new URLSearchParams(location.search).get("season"),
+			i = SEASONS.findIndex((s) => s.name === q),
+			mo = new Date().getMonth();
+		setSeason(
+			i >= 0 ? i : mo < 2 || mo > 10 ? 3 : Math.floor((mo - 2) / 3),
+			true,
+		);
+	}
 	if (LINEUP) setupLineup();
 	resize();
 	seed(false);

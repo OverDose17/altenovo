@@ -73,13 +73,16 @@
 				id="cz-zoomReset"
 				aria-label="Show the whole city">⌂</button
 			>
+			<button type="button" id="cz-seasonNext" aria-label="Next season"
+				>❀</button
+			>
 		</div>
 
 		<div class="cz-hud" aria-hidden="true">
 			<div class="cz-row">
 				<span class="cz-demo">AUTOPLAY</span>
 				<span
-					><b id="cz-clock">18:00</b> · night
+					><i id="cz-season"></i> · <b id="cz-clock">18:00</b> · night
 					<b id="cz-night">1</b></span
 				>
 			</div>
