@@ -405,7 +405,7 @@
 		{
 			"id": "market_street",
 			"label": "Projects",
-			"route": "/#projects",
+			"route": "/projects",
 			"focus": [28, 10.5],
 			"radius": 3.4,
 			"labelHeight": 5

@@ -6,6 +6,7 @@
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
 	import BlogView from "./components/BlogView.svelte";
+	import ProjectsView from "./components/ProjectsView.svelte";
 	import { onMount } from "svelte";
 	import { matrixActive } from "./stores/matrix";
 
@@ -14,6 +15,7 @@
 	// pages with their own URL; every other path shows the city
 	const pages: Partial<Record<string, typeof BlogView>> = {
 		"/blog": BlogView,
+		"/projects": ProjectsView,
 	};
 	const path = location.pathname.replace(/\/+$/, "") || "/";
 	const Page = pages[path];
@@ -21,7 +23,7 @@
 	// top bar links: a /#hash link flies the city camera to that district, the rest are pages
 	const links = [
 		{ href: "/#home", label: "Home" },
-		{ href: "/#projects", label: "Projects" },
+		{ href: "/projects", label: "Projects" },
 		{ href: "/#services", label: "Services" },
 		{ href: "/#about", label: "About" },
 		{ href: "/blog", label: "Blog" },
