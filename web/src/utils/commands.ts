@@ -21,24 +21,28 @@ Tab completes a command. Arrow keys walk through history.`,
 
 	about: () => `Gian Calya Sutandi — backend engineer.
 
-I build regulated data systems for customs, tax, and bonded inventory,
-where incorrect data carries legal and financial consequences. Mostly
-Python, Django, and PostgreSQL: architecture, delivery, and the
-production support that comes after.
+Two years building regulated data systems for customs, tax, and bonded
+inventory, where incorrect data carries legal and financial
+consequences. I own systems end to end in Python, Django, and
+PostgreSQL: architecture, delivery, and the production support that
+comes after.
 
 Most of what I know came from constraints rather than scale. We ship to
-client-controlled servers with no continuous deployment, so the
-engineering has to absorb what the pipeline can't.
+client-controlled Windows servers with no continuous deployment, so the
+engineering has to absorb what the pipeline can't. When our per-client
+branching model was about to break under a new category of customer, I
+replaced it with layered directories and a build-time assembler that
+composes the right code for each client.
 
-CS degree from Beihang University in Beijing. I work in English,
-Mandarin, and Indonesian.
+I've mentored 6 interns. CS degree from Beihang University in Beijing.
+I work in English, Mandarin, and Indonesian.
 
 Type 'projects' to see what I have built, or 'contact' to get in touch.`,
 
 	projects: () => `altenovo.com
-  This site. Svelte and TypeScript, self-hosted on a Raspberry Pi 3B+
-  behind nginx and Cloudflare, deployed by a two-stage GitHub Actions
-  pipeline. Write-up of a three-fault debugging session:
+  This site. Svelte, TypeScript and three.js, self-hosted as a Docker
+  container behind nginx, built and published by GitHub Actions.
+  Write-up of a three-fault debugging session:
   github.com/OverDose17/altenovo/blob/main/docs/banner-bug-rca.md
 
 Customs and trade compliance platforms  (PwC Indonesia, 2024 - present)
@@ -58,16 +62,21 @@ SysY compiler  (Beihang)
 More at github.com/OverDose17`,
 
 	stack: () => `This site:
-  Svelte 5, TypeScript, Vite, Tailwind CSS v4
+  Svelte 5, TypeScript, Vite, Tailwind CSS v4, Bootstrap 5, three.js
+
+The 3D city:
+  Low-poly models built in code, a crowd routed by hand-written A*
+  over a JSON street map, day/night and four seasons. It loads as a
+  separate chunk after the page renders, so it never blocks first paint.
 
 Hosting:
-  Raspberry Pi 3B+ -> nginx -> Cloudflare
+  Docker image -> nginx -> my own x86 server
 
 Deploy:
-  GitHub Actions. Type-check gate and production build on cloud
-  runners, release through a self-hosted runner on the Pi, then a
-  smoke test that fails the run instead of serving a broken build.
-  The Pi never builds anything: 1 GB of RAM does not run the bundler.`,
+  GitHub Actions. A pull request type-checks and builds; a merge to
+  main builds a multi-stage Docker image (type-check, build, nginx)
+  and publishes it to GHCR. The server pulls that image and runs it
+  under compose, with a healthcheck on /healthz.`,
 
 	contact: () => `  email      ignatiusgian17@gmail.com
   linkedin   linkedin.com/in/giancalyasutandi
