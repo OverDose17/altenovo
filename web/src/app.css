@@ -142,9 +142,27 @@ body {
 		display: none;
 	}
 
+	/* on narrow phones the links scroll sideways instead of pushing the panel off screen */
+	.view-switch-panel {
+		max-width: calc(100vw - 1.5rem);
+	}
+
 	.gui-nav {
-		gap: 0.7rem;
-		padding-right: 0.7rem;
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+		gap: 0.55rem;
+		margin-right: 0.2rem;
+		padding-right: 0.55rem;
+	}
+
+	.gui-nav a {
+		flex-shrink: 0;
+	}
+
+	.gui-nav a {
+		font-size: 0.62rem;
+		letter-spacing: 0.02em;
 	}
 }
 
@@ -181,11 +199,52 @@ body {
 	color: #8ec07c;
 }
 
+/* overlays on the city (top bar, title, status box, spotlight, zoom buttons) sit on the screen
+   edges, all with the same gap, and grow in steps on large monitors so they keep their size
+   relative to the city */
+:root {
+	--ui-scale: 1;
+	--ui-edge: calc(16px * var(--ui-scale));
+}
+
+@media (min-width: 1800px) and (min-height: 1000px) {
+	:root {
+		--ui-scale: 1.15;
+	}
+}
+
+@media (min-width: 2200px) and (min-height: 1250px) {
+	:root {
+		--ui-scale: 1.4;
+	}
+}
+
+@media (min-width: 2800px) and (min-height: 1550px) {
+	:root {
+		--ui-scale: 1.7;
+	}
+}
+
+@media (min-width: 3600px) and (min-height: 2000px) {
+	:root {
+		--ui-scale: 2.1;
+	}
+}
+
+@media (max-width: 700px) {
+	:root {
+		--ui-edge: 12px;
+	}
+}
+
 .view-switch {
 	position: fixed;
 
-	top: 1rem;
-	right: 1rem;
+	top: max(var(--ui-edge), env(safe-area-inset-top));
+	right: max(var(--ui-edge), env(safe-area-inset-right));
+
+	transform: scale(var(--ui-scale));
+	transform-origin: top right;
 
 	display: flex;
 	align-items: center;
@@ -316,6 +375,10 @@ body {
 
 	color: #ebdbb2;
 	line-height: 1.8;
+}
+
+.blog-empty a {
+	color: #8ec07c;
 }
 
 .blog-prompt {

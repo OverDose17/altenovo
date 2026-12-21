@@ -6,40 +6,78 @@
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
 	import BlogView from "./components/BlogView.svelte";
-	import { onMount } from "svelte";
+	import ContactView from "./components/ContactView.svelte";
+	import AboutView from "./components/AboutView.svelte";
+	import ServicesView from "./components/ServicesView.svelte";
+	import ProjectsView from "./components/ProjectsView.svelte";
+	import { onMount, type Component } from "svelte";
 	import { matrixActive } from "./stores/matrix";
 
 	let uiStyleActive = true;
 
-	// always land on the hero (the game), not on a section from a #hash or a restored scroll position
-	// (a #section coming from another page, e.g. Projects clicked on /blog, is still honoured after mount)
-	const isBlog = location.pathname.replace(/\/+$/, "") === "/blog";
+	// pages with their own URL; every other path shows the city
+	const pages: Partial<Record<string, Component>> = {
+		"/blog": BlogView,
+		"/contact": ContactView,
+		"/about": AboutView,
+		"/services": ServicesView,
+		"/projects": ProjectsView,
+	};
+	const path = location.pathname.replace(/\/+$/, "") || "/";
+	const Page = pages[path];
+
+	// top bar links: a /#hash link flies the city camera to that district, the rest are pages
+	const links = [
+		{ href: "/#home", label: "Home" },
+		{ href: "/projects", label: "Projects" },
+		{ href: "/services", label: "Services" },
+		{ href: "/about", label: "About" },
+		{ href: "/blog", label: "Blog" },
+		{ href: "/contact", label: "Contact" },
+	];
+
+	// always land on the city, not on a restored scroll position or a #hash in the URL
 	const initialSection = location.hash.slice(1);
 	if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 	if (location.hash)
 		history.replaceState(null, "", location.pathname + location.search);
 	window.scrollTo(0, 0);
 
+	// a #district link followed from a page (e.g. Home clicked on /blog) flies there once the city has loaded
 	onMount(() => {
+		// on narrow phones the menu scrolls: start with the current page in view
+		document
+			.querySelector(".gui-nav a.active")
+			?.scrollIntoView({ block: "nearest", inline: "nearest" });
 		if (
 			!initialSection ||
-			isBlog ||
+			Page ||
 			!document.referrer.startsWith(location.origin)
 		)
 			return;
-		document
-			.getElementById(initialSection)
-			?.scrollIntoView({ behavior: "instant", block: "start" });
+		const tryVisit = (n: number) => {
+			const label = document.querySelector<HTMLAnchorElement>(
+				`.cz-district[href="/#${initialSection}"]:not(.off)`,
+			);
+			if (label) label.click();
+			else if (n > 0) setTimeout(() => tryVisit(n - 1), 500);
+		};
+		tryVisit(20);
 	});
 
-	// section links scroll smoothly without putting #section in the URL;
-	// on the blog page the sections don't exist, so the link falls through to /#section
-	function goToSection(event: MouseEvent) {
-		const id = (event.currentTarget as HTMLAnchorElement).hash.slice(1);
-		const target = document.getElementById(id);
-		if (!target) return;
+	// on the city, a /#hash link hands over to the district label (the game moves the camera);
+	// on a page there is no city, so the link falls through to /#hash
+	function goToDistrict(event: MouseEvent) {
+		const { hash } = event.currentTarget as HTMLAnchorElement;
+		const label =
+			hash &&
+			document.querySelector<HTMLAnchorElement>(
+				`.cz-district[href="/${hash}"]`,
+			);
+		if (!label) return;
 		event.preventDefault();
-		target.scrollIntoView({ behavior: "smooth", block: "start" });
+		window.scrollTo({ top: 0, behavior: "smooth" });
+		label.click();
 	}
 </script>
 
@@ -56,15 +94,16 @@
 		<div class="view-switch view-switch-panel">
 			{#if uiStyleActive}
 				<nav class="gui-nav" aria-label="Sections">
-					<a href="/#home" on:click={goToSection}>Home</a>
-					<a href="/#projects" on:click={goToSection}>Projects</a>
-					<a href="/#services" on:click={goToSection}>Services</a>
-					<a href="/#about" on:click={goToSection}>About</a>
-					<a
-						href="/blog"
-						class:active={isBlog}
-						aria-current={isBlog ? "page" : undefined}>Blog</a
-					>
+					{#each links as link (link.href)}
+						<a
+							href={link.href}
+							class:active={link.href === path}
+							aria-current={link.href === path
+								? "page"
+								: undefined}
+							on:click={goToDistrict}>{link.label}</a
+						>
+					{/each}
 				</nav>
 			{/if}
 			<span class="view-switch-label" class:active={!uiStyleActive}
@@ -84,8 +123,8 @@
 		</div>
 
 		{#if uiStyleActive}
-			{#if isBlog}
-				<BlogView />
+			{#if Page}
+				<Page />
 			{:else}
 				<GuiView />
 			{/if}

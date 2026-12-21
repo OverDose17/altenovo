@@ -8926,6 +8926,14 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 			if (RM) settle();
 		});
 		on(el, "blur", () => light(false));
+		// a district without its own page (a /#hash link) flies the camera there instead
+		on(el, "click", (e) => {
+			if (!el.hash) return;
+			e.preventDefault();
+			takeOver(40);
+			visit(d);
+			if (RM) settle();
+		});
 		return L;
 	});
 	const settle = () => {
@@ -8946,7 +8954,13 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				top = hero.getBoundingClientRect().top;
 			copyBox = h
 				? {
-						r: Math.max(h.getBoundingClientRect().left + 330, 0),
+						r: Math.max(
+							h.getBoundingClientRect().left +
+								330 *
+									(h.getBoundingClientRect().width /
+										(h.offsetWidth || 1)),
+							0,
+						),
 						b: l.getBoundingClientRect().bottom - top,
 					}
 				: { r: 0, b: 0 };

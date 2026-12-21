@@ -9,15 +9,6 @@
 
 	let root: HTMLDivElement | undefined = $state();
 
-	// district labels link to page sections; scroll there smoothly, like the top bar does
-	function goToSection(event: MouseEvent) {
-		const { hash } = event.currentTarget as HTMLAnchorElement;
-		const target = hash && document.getElementById(hash.slice(1));
-		if (!target) return;
-		event.preventDefault();
-		target.scrollIntoView({ behavior: "smooth", block: "start" });
-	}
-
 	onMount(() => {
 		let scene: { destroy(): void } | undefined;
 		let cancelled = false;
@@ -54,11 +45,8 @@
 
 		<nav class="cz-districts" aria-label="City districts">
 			{#each map.districts as d (d.id)}
-				<a
-					class="cz-district off"
-					href={d.route}
-					data-district={d.id}
-					onclick={goToSection}>{d.label}</a
+				<a class="cz-district off" href={d.route} data-district={d.id}
+					>{d.label}</a
 				>
 			{/each}
 		</nav>
