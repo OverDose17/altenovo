@@ -7,9 +7,15 @@
 		name,
 		title,
 		intro,
+		boxed = true,
 		children,
-	}: { name: string; title: string; intro: string; children?: Snippet } =
-		$props();
+	}: {
+		name: string;
+		title: string;
+		intro: string;
+		boxed?: boolean; // false: the page lays out its own content
+		children?: Snippet;
+	} = $props();
 </script>
 
 <svelte:head><title>{title} · ALTENOVO</title></svelte:head>
@@ -22,9 +28,13 @@
 				<h1>{title}</h1>
 				<p>{intro}</p>
 			</header>
-			<div class="blog-empty">
+			{#if boxed}
+				<div class="blog-empty">
+					{@render children?.()}
+				</div>
+			{:else}
 				{@render children?.()}
-			</div>
+			{/if}
 		</main>
 	</div>
 </div>

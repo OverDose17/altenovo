@@ -10,13 +10,13 @@
 	import AboutView from "./components/AboutView.svelte";
 	import ServicesView from "./components/ServicesView.svelte";
 	import ProjectsView from "./components/ProjectsView.svelte";
-	import { onMount } from "svelte";
+	import { onMount, type Component } from "svelte";
 	import { matrixActive } from "./stores/matrix";
 
 	let uiStyleActive = true;
 
 	// pages with their own URL; every other path shows the city
-	const pages: Partial<Record<string, typeof BlogView>> = {
+	const pages: Partial<Record<string, Component>> = {
 		"/blog": BlogView,
 		"/contact": ContactView,
 		"/about": AboutView,
