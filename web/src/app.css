@@ -142,9 +142,27 @@ body {
 		display: none;
 	}
 
+	/* on narrow phones the links scroll sideways instead of pushing the panel off screen */
+	.view-switch-panel {
+		max-width: calc(100vw - 1.5rem);
+	}
+
 	.gui-nav {
-		gap: 0.7rem;
-		padding-right: 0.7rem;
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+		gap: 0.55rem;
+		margin-right: 0.2rem;
+		padding-right: 0.55rem;
+	}
+
+	.gui-nav a {
+		flex-shrink: 0;
+	}
+
+	.gui-nav a {
+		font-size: 0.62rem;
+		letter-spacing: 0.02em;
 	}
 }
 
@@ -316,6 +334,10 @@ body {
 
 	color: #ebdbb2;
 	line-height: 1.8;
+}
+
+.blog-empty a {
+	color: #8ec07c;
 }
 
 .blog-prompt {

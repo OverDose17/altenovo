@@ -437,7 +437,7 @@
 		{
 			"id": "corner_teahouse",
 			"label": "Contact",
-			"route": "/#contact",
+			"route": "/contact",
 			"focus": [37.3, 35.9],
 			"radius": 3.6,
 			"labelHeight": 5.4

@@ -6,6 +6,7 @@
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
 	import BlogView from "./components/BlogView.svelte";
+	import ContactView from "./components/ContactView.svelte";
 	import AboutView from "./components/AboutView.svelte";
 	import ServicesView from "./components/ServicesView.svelte";
 	import ProjectsView from "./components/ProjectsView.svelte";
@@ -17,6 +18,7 @@
 	// pages with their own URL; every other path shows the city
 	const pages: Partial<Record<string, typeof BlogView>> = {
 		"/blog": BlogView,
+		"/contact": ContactView,
 		"/about": AboutView,
 		"/services": ServicesView,
 		"/projects": ProjectsView,
@@ -31,6 +33,7 @@
 		{ href: "/services", label: "Services" },
 		{ href: "/about", label: "About" },
 		{ href: "/blog", label: "Blog" },
+		{ href: "/contact", label: "Contact" },
 	];
 
 	// always land on the city, not on a restored scroll position or a #hash in the URL
@@ -42,6 +45,10 @@
 
 	// a #district link followed from a page (e.g. Home clicked on /blog) flies there once the city has loaded
 	onMount(() => {
+		// on narrow phones the menu scrolls: start with the current page in view
+		document
+			.querySelector(".gui-nav a.active")
+			?.scrollIntoView({ block: "nearest", inline: "nearest" });
 		if (
 			!initialSection ||
 			Page ||
