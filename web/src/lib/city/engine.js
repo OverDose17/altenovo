@@ -8954,7 +8954,13 @@ void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Poin
 				top = hero.getBoundingClientRect().top;
 			copyBox = h
 				? {
-						r: Math.max(h.getBoundingClientRect().left + 330, 0),
+						r: Math.max(
+							h.getBoundingClientRect().left +
+								330 *
+									(h.getBoundingClientRect().width /
+										(h.offsetWidth || 1)),
+							0,
+						),
 						b: l.getBoundingClientRect().bottom - top,
 					}
 				: { r: 0, b: 0 };

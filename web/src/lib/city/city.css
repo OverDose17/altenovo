@@ -9,7 +9,6 @@
 	--cz-aqua: #8ec07c;
 	--cz-yel: #fabd2f;
 	--cz-red: #fb4934;
-	--cz-wide: 1240px;
 	color-scheme: dark;
 	/* the whole background (canvas, hero, autoplay cursor, tooltip, coin effects) is one layer,
 	   so the page content (.gui-page, z-index 1) always covers it when you scroll down */
@@ -64,11 +63,12 @@
 
 /* hero copy (passed in from GuiView.svelte) */
 .cz-copy {
-	position: relative;
-	max-width: var(--cz-wide);
-	margin: 0 auto;
-	padding: clamp(72px, 14vh, 140px) 24px 0;
+	position: absolute;
+	left: max(var(--ui-edge), env(safe-area-inset-left));
+	top: calc(clamp(72px, 14vh, 140px) * var(--ui-scale));
 	pointer-events: none;
+	transform: scale(var(--ui-scale));
+	transform-origin: top left;
 }
 
 .cz-copy h1 {
@@ -86,6 +86,9 @@
 	margin: 16px 0 28px;
 	font-size: 17px;
 	color: var(--cz-dim);
+	text-shadow:
+		0 0 6px #0a0c0e,
+		0 0 14px #0a0c0e;
 }
 
 .cz-line {
@@ -121,8 +124,9 @@
 	position: absolute;
 	left: 0;
 	top: 0;
-	padding: 3px 11px 4px;
-	font-size: 12px;
+	padding: calc(3px * var(--ui-scale)) calc(11px * var(--ui-scale))
+		calc(4px * var(--ui-scale));
+	font-size: calc(12px * var(--ui-scale));
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-decoration: none;
@@ -176,8 +180,10 @@
 
 .cz-zoom {
 	position: absolute;
-	right: 1rem;
-	top: 72px;
+	right: max(var(--ui-edge), env(safe-area-inset-right));
+	top: calc(var(--ui-edge) + 56px * var(--ui-scale));
+	transform: scale(var(--ui-scale));
+	transform-origin: top right;
 	display: flex;
 	overflow: hidden;
 	background: rgba(15, 17, 18, 0.74);
@@ -209,8 +215,10 @@
 /* autoplay HUD */
 .cz-hud {
 	position: absolute;
-	left: max(24px, calc((100vw - var(--cz-wide)) / 2 + 24px));
-	bottom: 28px;
+	left: max(var(--ui-edge), env(safe-area-inset-left));
+	bottom: max(var(--ui-edge), env(safe-area-inset-bottom));
+	transform: scale(var(--ui-scale));
+	transform-origin: bottom left;
 	width: 318px;
 	padding: 11px 14px 10px;
 	font-size: 12.5px;
@@ -364,8 +372,10 @@
 /* spotlight follow-cam card */
 .cz-spot {
 	position: absolute;
-	right: max(24px, calc((100vw - var(--cz-wide)) / 2 + 24px));
-	bottom: 28px;
+	right: max(var(--ui-edge), env(safe-area-inset-right));
+	bottom: max(var(--ui-edge), env(safe-area-inset-bottom));
+	transform: scale(var(--ui-scale));
+	transform-origin: bottom right;
 	width: 268px;
 	font-size: 12px;
 	line-height: 1.45;
@@ -653,7 +663,7 @@
 	.cz-zoom {
 		right: 12px;
 		top: auto;
-		bottom: 148px;
+		bottom: 160px;
 	}
 
 	.cz-hero::before {
@@ -666,6 +676,8 @@
 	}
 
 	.cz-copy {
+		left: var(--ui-edge);
+		right: var(--ui-edge);
 		text-align: center;
 	}
 
@@ -674,18 +686,23 @@
 	}
 
 	.cz-hud {
-		left: 12px;
-		right: 12px;
-		bottom: 12px;
+		right: max(var(--ui-edge), env(safe-area-inset-right));
 		width: auto;
-		font-size: 11.5px;
+		padding: 12px 14px 11px;
+		font-size: 12.5px;
+	}
+
+	/* the top rows wrap instead of squeezing on narrow phones */
+	.cz-row {
+		flex-wrap: wrap;
+		row-gap: 4px;
 	}
 
 	.cz-log {
-		height: 28px;
+		height: 46px;
 	}
 
-	.cz-log li:not(:last-child) {
+	.cz-log li:not(:nth-last-child(-n + 2)) {
 		display: none;
 	}
 }
