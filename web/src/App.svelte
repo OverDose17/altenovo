@@ -6,6 +6,7 @@
 	import MatrixRain from "./components/MatrixRain.svelte";
 	import GuiView from "./components/GuiView.svelte";
 	import BlogView from "./components/BlogView.svelte";
+	import AboutView from "./components/AboutView.svelte";
 	import ServicesView from "./components/ServicesView.svelte";
 	import ProjectsView from "./components/ProjectsView.svelte";
 	import { onMount } from "svelte";
@@ -16,6 +17,7 @@
 	// pages with their own URL; every other path shows the city
 	const pages: Partial<Record<string, typeof BlogView>> = {
 		"/blog": BlogView,
+		"/about": AboutView,
 		"/services": ServicesView,
 		"/projects": ProjectsView,
 	};
@@ -27,7 +29,7 @@
 		{ href: "/#home", label: "Home" },
 		{ href: "/projects", label: "Projects" },
 		{ href: "/services", label: "Services" },
-		{ href: "/#about", label: "About" },
+		{ href: "/about", label: "About" },
 		{ href: "/blog", label: "Blog" },
 	];
 

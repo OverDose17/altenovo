@@ -421,7 +421,7 @@
 		{
 			"id": "pond_garden",
 			"label": "About",
-			"route": "/#about",
+			"route": "/about",
 			"focus": [11.2, 23.4],
 			"radius": 5,
 			"labelHeight": 0.4
