@@ -413,7 +413,7 @@
 		{
 			"id": "dance_ceremony",
 			"label": "Services",
-			"route": "/#services",
+			"route": "/services",
 			"focus": [36, 24.2],
 			"radius": 4.4,
 			"labelHeight": 4
